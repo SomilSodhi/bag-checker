@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="School Bag Weight Checker — students log bag weight by admission number; teachers see attendance tally, history and repeat-offender alerts." />
+<title>School Bag Weight Checker</title>
+<!-- Single-file app (HTML + CSS + JS in one file) on purpose:
+     hosts anywhere for free, works offline by double-click, nothing to install. -->
+<style>
+  :root{
+    --ink:#12263a; --muted:#5b6b7b; --bg:#f2f6fb; --card:#ffffff;
+    --brand:#0b6e4f; --brand2:#0a4f3a;
+    --safe:#0b6e4f; --safe-bg:#e3f4ec;
+    --near:#b36b00; --near-bg:#fdf1dd;
+    --over:#b3261e; --over-bg:#fbe4e2;
+    --alert:#7a1f5c; --alert-bg:#f7e8f2;
+    --line:#dbe4ee;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5}
+  header.hero{background:linear-gradient(135deg,var(--brand),var(--brand2)); color:#fff; padding:20px 18px 16px}
+  header.hero h1{margin:0 0 3px; font-size:clamp(1.3rem,2.4vw,1.8rem)}
+  header.hero .sub{font-size:.9rem; opacity:.92}
+  header.hero .rule{display:inline-block; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35); border-radius:999px; padding:3px 12px; font-size:.78rem; margin-top:8px}
+  header.hero .session{margin-top:10px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:.85rem}
+  header.hero .session button{background:rgba(255,255,255,.15); color:#fff; border:1px solid rgba(255,255,255,.4); border-radius:999px; padding:4px 12px; font-size:.78rem; cursor:pointer}
+  main{max-width:980px; margin:0 auto; padding:14px 14px 60px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:14px; box-shadow:0 1px 2px rgba(18,38,58,.05)}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  @media(max-width:600px){.grid2{grid-template-columns:1fr}}
+  label{display:block; font-size:.82rem; font-weight:600; margin-bottom:5px; color:var(--muted)}
+  input,select{width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:10px; font-size:1rem; background:#fbfdff; color:var(--ink)}
+  input:focus,select:focus{outline:2px solid #9fd3c0; border-color:var(--brand)}
+  .btn{display:inline-block; width:100%; margin-top:14px; padding:13px 16px; border:0; border-radius:12px; background:var(--brand); color:#fff; font-size:1.02rem; font-weight:700; cursor:pointer}
+  .btn:active{transform:translateY(1px)}
+  .btn.small{width:auto; padding:8px 14px; font-size:.85rem; margin:0}
+  .btn.ghost{background:#fff; color:var(--ink); border:1px solid var(--line); font-weight:600}
+  .btn.danger{background:#fff; color:var(--over); border:1px solid var(--line); font-weight:600}
+  .muted{color:var(--muted); font-size:.85rem}
+  .err{color:var(--over); font-size:.88rem; margin-top:8px; min-height:1em}
+  .empty{padding:24px 10px; text-align:center; color:var(--muted); font-size:.9rem}
+  .student-banner{display:flex; gap:12px; align-items:center; background:#eef4fb; border:1px solid #cfe0f2; border-radius:12px; padding:12px 14px; margin-bottom:14px; flex-wrap:wrap}
+  .student-banner .who{font-weight:700}
+  .student-banner .meta{font-size:.85rem; color:var(--muted)}
+  .student-banner button{margin-left:auto}
+  .verdict{margin-top:16px; border-radius:14px; padding:16px; display:none}
+  .verdict.show{display:block}
+  .verdict.safe{background:var(--safe-bg); border:1px solid #b7dfcc}
+  .verdict.near{background:var(--near-bg); border:1px solid #ecd3a3}
+  .verdict.over{background:var(--over-bg); border:1px solid #eeb8b2}
+  .verdict h2{margin:0; font-size:1.45rem}
+  .verdict.safe h2{color:var(--safe)} .verdict.near h2{color:var(--near)} .verdict.over h2{color:var(--over)}
+  .verdict .detail{font-size:.95rem; margin-top:4px}
+  .figures{display:flex; gap:18px; flex-wrap:wrap; margin-top:10px}
+  .figures b{font-size:1.05rem; display:block}
+  .figures span{font-size:.72rem; color:var(--muted)}
+  .tips{margin:12px 0 0; padding:0; list-style:none}
+  .tips li{padding:7px 0; border-top:1px dashed rgba(18,38,58,.14); font-size:.9rem}
+  .tips li::before{content:"▸ "; color:var(--brand); font-weight:700}
+  table{width:100%; border-collapse:collapse; font-size:.88rem}
+  th,td{padding:8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle}
+  th{font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted)}
+  .pill{display:inline-block; padding:2px 9px; border-radius:999px; font-size:.74rem; font-weight:700; white-space:nowrap}
+  .pill.safe{background:var(--safe-bg); color:var(--safe)} .pill.near{background:var(--near-bg); color:var(--near)}
+  .pill.over{background:var(--over-bg); color:var(--over)} .pill.grey{background:#eef1f5; color:var(--muted)}
+  .kpis{display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:14px}
+  @media(max-width:700px){.kpis{grid-template-columns:1fr 1fr}}
+  .kpi{background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px}
+  .kpi b{font-size:1.35rem; display:block}
+  .kpi span{font-size:.72rem; color:var(--muted)}
+  .kpi.alert{border-color:#e3b9d5; background:var(--alert-bg)}
+  .kpi.alert b{color:var(--alert)}
+  .adminbar{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px}
+  .adminbar select{width:auto; padding:8px 10px; font-size:.88rem}
+  .adminbar .spacer{flex:1}
+  .missing-box{border:1px solid #eeb8b2; background:#fdf3f2; border-radius:12px; padding:14px; margin-bottom:14px}
+  .missing-box h3{margin:0 0 8px; font-size:.95rem; color:var(--over)}
+  .missing-box ul{margin:0; padding-left:18px; font-size:.88rem}
+  .alert-box{border:1px solid #e3b9d5; background:var(--alert-bg); border-radius:12px; padding:14px; margin-bottom:14px}
+  .alert-box h3{margin:0 0 4px; font-size:.95rem; color:var(--alert)}
+  .alert-box .sub{font-size:.8rem; color:var(--muted); margin-bottom:10px}
+  .alert-box ul{margin:0; padding:0; list-style:none}
+  .alert-box li{font-size:.9rem; padding:8px 0; border-top:1px dashed rgba(122,31,92,.2); display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .alert-box li:first-child{border-top:0}
+  .alert-box li button{margin-left:auto}
+  .days{display:inline-flex; gap:3px}
+  .day-dot{width:14px; height:14px; border-radius:4px; display:inline-block; font-size:0}
+  .day-dot.ok{background:#bfe3d1} .day-dot.near{background:#f0d3a0} .day-dot.over{background:#eab3ad} .day-dot.none{background:#e4e9f0}
+  .section-title{font-size:1.02rem; margin:0 0 10px}
+  .mini-tabs{display:flex; gap:8px; margin-bottom:14px}
+  .mini-tabs button{flex:1; padding:9px 6px; border:1px solid var(--line); border-radius:10px; background:#fff; font-size:.88rem; cursor:pointer; color:var(--muted)}
+  .mini-tabs button.active{background:var(--ink); color:#fff; border-color:var(--ink); font-weight:600}
+  .cite{font-size:.78rem; color:var(--muted); margin-top:10px}
+  .policy-note{background:#eef4fb; border:1px solid #cfe0f2; border-radius:12px; padding:12px 14px; font-size:.88rem; margin-top:12px}
+  .history-strip{display:flex; gap:4px; flex-wrap:wrap}
+  footer{text-align:center; font-size:.75rem; color:var(--muted); padding:20px 10px 40px}
+  .hidden{display:none !important}
+  @media print{
+    .btn,.mini-tabs,footer .noprint,header .session{display:none}
+    body{background:#fff}
+    .card{box-shadow:none; break-inside:avoid}
+    header.hero{background:var(--brand) !important; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1>🎒 School Bag Weight Checker</h1>
+  <div class="sub">Weigh-in your bag · instant OK / HEAVY verdict · teachers see class tallies and repeat offenders.</div>
+  <span class="rule">Safe limit: class-wise range — Policy on School Bag 2020, Ministry of Education (NCERT)</span>
+  <div class="session hidden" id="sessionBar">
+    <span id="sessionWho"></span>
+    <button id="btnLogout">Log out</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ SCREEN 1: LOGIN ============ -->
+  <section id="screen-login">
+    <div class="card">
+      <h2 class="section-title">Welcome! Let's check your bag 🎒</h2>
+      <p class="muted" style="margin-top:0">Enter your admission number (e.g. <b>10001</b>). It appears on your ID card/school diary.</p>
+      <label for="inpAdm">Admission number</label>
+      <input id="inpAdm" type="text" inputmode="numeric" placeholder="e.g. 10001" autocomplete="off" />
+      <button class="btn" id="btnLogin">Continue</button>
+      <div class="err" id="loginErr" role="alert"></div>
+      <p class="cite">Are you a teacher? Enter the admin code in the same box.</p>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 2: STUDENT CHECK ============ -->
+  <section id="screen-check" class="hidden">
+    <div class="card">
+      <div class="student-banner">
+        <div>
+          <div class="who" id="stuName">–</div>
+          <div class="meta" id="stuMeta">–</div>
+        </div>
+        <button class="btn ghost small" id="btnNotMe">Not me</button>
+      </div>
+      <div class="grid2">
+        <div>
+          <label for="inpBag">Bag weight (kg)</label>
+          <input id="inpBag" type="number" inputmode="decimal" min="0" max="50" step="0.1" placeholder="e.g. 4.2" />
+        </div>
+        <div>
+          <label>Allowed for your class</label>
+          <input id="inpLimit" type="text" readonly style="background:#eef1f5" />
+        </div>
+      </div>
+      <button class="btn" id="btnCheck">Check my bag</button>
+      <div class="err" id="checkErr" role="alert"></div>
+      <div class="verdict" id="verdict" aria-live="polite">
+        <h2 id="vTitle"></h2>
+        <div class="detail" id="vDetail"></div>
+        <div class="figures">
+          <div><span>Bag weight</span><b id="vBag">–</b></div>
+          <div><span>Allowed limit</span><b id="vLimit">–</b></div>
+          <div><span>Bag is this much of the limit</span><b id="vPct">–</b></div>
+          <div><span>Over limit by</span><b id="vOver">–</b></div>
+        </div>
+        <ul class="tips" id="vTips"></ul>
+      </div>
+    </div>
+    <div class="card hidden" id="myToday"></div>
+    <div class="card">
+      <h2 class="section-title">Your last 7 days</h2>
+      <div id="myHistory"><div class="empty">No history yet.</div></div>
+      <p class="cite">Every check is saved as a record: date · bag weight · limit · status — the same way attendance is saved.</p>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 3: ADMIN ============ -->
+  <section id="screen-admin" class="hidden">
+    <div class="adminbar">
+      <label style="margin:0">Class:</label>
+      <select id="admClass">
+        <option value="ALL">All classes</option>
+        <option value="I">Class I</option><option value="II">Class II</option>
+        <option value="III">Class III</option><option value="IV">Class IV</option>
+        <option value="V">Class V</option>
+        <option value="VI">Class VI</option><option value="VII">Class VII</option>
+        <option value="VIII">Class VIII</option><option value="IX">Class IX</option>
+        <option value="X" selected>Class X</option>
+        <option value="XI">Class XI</option><option value="XII">Class XII</option>
+      </select>
+      <span class="muted" id="admDate"></span>
+      <div class="spacer"></div>
+      <button class="btn ghost small" id="btnCsv">⬇ Export today's CSV</button>
+      <button class="btn ghost small" id="btnCsvAll">⬇ Export history CSV</button>
+      <button class="btn danger small" id="btnReset">Reset demo data</button>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><b id="kPresent">–</b><span>Present today</span></div>
+      <div class="kpi"><b id="kWeighed">–</b><span>Bag weighed</span></div>
+      <div class="kpi"><b id="kMissing">–</b><span>Not weighed yet</span></div>
+      <div class="kpi"><b id="kOver">–</b><span>Over limit today</span></div>
+      <div class="kpi alert"><b id="kAlerts">–</b><span>Repeat offenders (alerts)</span></div>
+    </div>
+
+    <div class="alert-box" id="alertBox">
+      <h3>🚨 Repeat heavy-bag alerts</h3>
+      <div class="sub" id="alertRuleText"></div>
+      <ul id="alertList"></ul>
+    </div>
+
+    <div class="missing-box" id="missingBox">
+      <h3 id="missingTitle">Bags not weighed yet</h3>
+      <ul id="missingList"></ul>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Class summary — acceptance</h2>
+      <div id="classSummary"></div>
+      <p class="cite">"Acceptance" = of the bags weighed today, the share that were within the limit. Demo attendance: 10% of seniors absent, 5% of juniors — replace with the real attendance app later.</p>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Students</h2>
+      <div class="mini-tabs">
+        <button class="active" data-filter="all">All present</button>
+        <button data-filter="missing">Not weighed</button>
+        <button data-filter="over">Over limit</button>
+        <button data-filter="alerts">Alerts</button>
+      </div>
+      <div id="studentTable"></div>
+      <p class="cite">Last 6 days column: 🟩 OK · 🟨 close · 🟥 over · ⬜ no record. Click a name (admin only) — not available in this demo build.</p>
+    </div>
+  </section>
+
+  <!-- ============ POLICY ============ -->
+  <section id="panel-policy" class="card">
+    <h2 class="section-title">📘 The rule this app uses</h2>
+    <p class="muted" style="margin-top:0">
+      India's <b>Policy on School Bag 2020</b> (Dept. of School Education &amp; Literacy, Ministry of Education, with NCERT)
+      says a school bag should not exceed <b>10% of the student's body weight</b>, and gives class-wise weight ranges that
+      schools follow. CBSE schools and state governments implement this policy.
+    </p>
+    <table aria-label="Recommended bag weight by class">
+      <thead><tr><th>Class</th><th>Policy bag weight range</th><th>App's limit (upper end)</th></tr></thead>
+      <tbody id="policyTable"></tbody>
+    </table>
+    <div class="policy-note">
+      <b>Why the class table and not 10% of each child?</b> The school's database has admission number, name, class and
+      roll number — <b>not body weight</b>. So the app uses the policy's class-wise limit (upper end of the official range).
+      When body-weight data becomes available, limit = 10% of the child's own weight — a planned upgrade.
+    </div>
+    <p class="cite">Source: Policy on School Bag 2020, Department of School Education &amp; Literacy, Ministry of Education, Government of India (NCERT).</p>
+  </section>
+
+  <!-- ============ ABOUT THE DATA ============ -->
+  <section class="card">
+    <h2 class="section-title">📚 About the data (for teachers)</h2>
+    <p class="muted" style="margin-top:0">Tables share one key — the <b>admission number</b>:</p>
+    <table>
+      <thead><tr><th>Table</th><th>Columns</th><th>Who fills it</th></tr></thead>
+      <tbody>
+        <tr><td>Students</td><td>adm no · name · class · roll no</td><td>School (sample of <span id="sampleCount">50</span> now)</td></tr>
+        <tr><td>Attendance</td><td>adm no · date · present?</td><td>Teachers' separate app (demo data now)</td></tr>
+        <tr><td>Bag checks (daily log)</td><td>adm no · date · bag kg · limit kg · % of limit · status</td><td><b>This app</b></td></tr>
+      </tbody>
+    </table>
+    <p class="muted">
+      Every weigh-in is stored as a dated record — so the app can both show <b>today's tally</b>
+      (present minus weighed) and <b>history</b> ("over the limit on 4 of the last 5 days").
+    </p>
+    <div class="policy-note" style="margin-top:10px">
+      <b>Notification chain (planned):</b> when a student crosses the alert rule, the teacher sees it here on the dashboard.
+      Later versions forward it automatically — in-app teacher notification → SMS → optional automated call — using the same record.
+      The channel is swappable; the detection rule is what the app owns.
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div id="tagline">School Bag Weight Checker · School project</div>
+  <div class="noprint" style="margin-top:4px">Demo data is stored on this device only (localStorage). No internet needed. Sample student list is fictional.</div>
+</footer>
+
+<script>
+/* =====================================================================
+   SCHOOL BAG WEIGHT CHECKER — v3
+   Sections:
+     0. Policy limits + config
+     1. Sample data (50 students, 6-day bag history) + storage
+     2. Verdict engine
+     3. Alerts engine (repeat heavy bags)
+     4. Login
+     5. Student screen (+ own history)
+     6. Admin dashboard (tally, alerts, history column)
+     7. CSV exports (today + history), reset, init
+   ===================================================================== */
+
+/* ---------- 0. CONFIG ---------- */
+var POLICY_LIMITS = {
+  "I":  {min:1.6,  max:2.2}, "II": {min:1.6,  max:2.2},
+  "III":{min:1.7,  max:2.5}, "IV": {min:1.7,  max:2.5}, "V": {min:1.7, max:2.5},
+  "VI": {min:2.0,  max:3.0}, "VII":{min:2.0,  max:3.0},
+  "VIII":{min:2.5, max:4.0},
+  "IX": {min:2.5,  max:4.5}, "X":  {min:2.5,  max:4.5},
+  "XI": {min:3.5,  max:5.0}, "XII":{min:3.5,  max:5.0}
+};
+var ADMIN_KEY = "bagChecks.adminKey.v1";
+var ADMIN_CODE = "ADMIN2026";
+var STUDENTS_KEY = "bagChecks.students.v1";
+var CHECKS_KEY = "bagChecks.checks.v1";
+var SESSION_KEY = "bagChecks.session.v1";
+var SEEDED_KEY = "bagChecks.seeded.v1";
+
+/* Alert rule (easily changeable — this is the "certain kind of notification" trigger) */
+var ALERT_WINDOW_DAYS = 5;     // look at the last 5 school days...
+var ALERT_MIN_OVER = 3;        // ...and flag if the bag was over on at least 3 of them
+
+/* ---------- 1. SAMPLE DATA + STORAGE ---------- */
+function $(id){ return document.getElementById(id); }
+function round1(n){ return Math.round(n*10)/10; }
+function dateStr(d){
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function todayStr(){ return dateStr(new Date()); }
+function addDays(dateStr0, delta){
+  var p = dateStr0.split("-");
+  var d = new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10));
+  d.setDate(d.getDate() + delta);
+  return dateStr(d);
+}
+function rand01(seed){ // tiny deterministic hash — demo data is reproducible
+  var x = (seed * 9301 + 49297) % 233280;
+  return x / 233280;
+}
+
+function buildSampleStudents(){
+  var classes = ["VI","VII","VIII","IX","X","XI","XII"];
+  var perClass = {VI:8, VII:8, VIII:8, IX:8, X:8, XI:5, XII:5};   // = 50
+  var first = ["Aarav","Vivaan","Aditya","Vihaan","Arjun","Sai","Reyansh","Krishna",
+               "Ishaan","Shaurya","Atharv","Advik","Pranav","Dhruv","Kabir","Aryan",
+               "Ananya","Diya","Aadhya","Saanvi","Myra","Anika","Ira","Riya",
+               "Ishita","Meera","Tanvi","Navya","Kiara","Pari","Sara","Avni",
+               "Rohan","Manav","Yash","Nikhil","Siddharth","Raghav","Karan","Om",
+               "Neha","Pooja","Shreya","Aisha","Kavya","Nandini","Trisha","Simran","Anvi","Devika"];
+  var list = [];
+  var adm = 10001, nameIdx = 0;
+  for (var c = 0; c < classes.length; c++){
+    var cls = classes[c];
+    for (var r = 1; r <= perClass[cls]; r++){
+      var absentChance = (cls === "XI" || cls === "XII") ? 0.10 : 0.05;
+      list.push({
+        adm: String(adm),
+        name: first[nameIdx % first.length],
+        cls: cls,
+        roll: r,
+        present: rand01(adm) > absentChance
+      });
+      adm++; nameIdx++;
+    }
+  }
+  return list;
+}
+
+/* Seeded history: each of the last 6 days an "ideal ratio" of the limit per student,
+   with a few chronic offenders (adm % 17 === 0) so the alerts demo looks real.
+   Today's dated records are NOT seeded — students create those live. */
+function seedPastHistory(students){
+  var records = [];
+  for (var i = 0; i < students.length; i++){
+    var st = students[i];
+    var base = 0.60 + 0.42 * rand01(Number(st.adm) * 131 + 7);
+    if (Number(st.adm) % 17 === 0) base = 1.12;
+    for (var back = 1; back <= 6; back++){
+      var date = addDays(todayStr(), -back);
+      if (rand01(Number(st.adm) * 13 + back * 7) < 0.08) continue; // occasional missing record
+      var wobble = 0.10 * (rand01(Number(st.adm) * 977 + back * 53) - 0.5) * 2;
+      var factor = Math.max(0.3, Math.min(1.35, base + wobble));
+      var limit = limitFor(st.cls);
+      var bagKg = round1(limit * factor);
+      records.push({
+        adm: st.adm, name: st.name, cls: st.cls, roll: st.roll,
+        date: date, bagKg: bagKg, limitKg: limit,
+        pct: (bagKg / limit) * 100, status: classify(bagKg, limit),
+        at: date + "T08:00"
+      });
+    }
+  }
+  return records;
+}
+
+function loadStudents(){
+  try {
+    var raw = localStorage.getItem(STUDENTS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e){}
+  var sample = buildSampleStudents();
+  try { localStorage.setItem(STUDENTS_KEY, JSON.stringify(sample)); } catch(e){}
+  return sample;
+}
+function loadChecks(){
+  try { return JSON.parse(localStorage.getItem(CHECKS_KEY) || "[]"); } catch(e){ return []; }
+}
+function saveChecks(list){ try { localStorage.setItem(CHECKS_KEY, JSON.stringify(list)); } catch(e){} }
+function getSession(){
+  try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch(e){ return null; }
+}
+function setSession(s){
+  try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY); } catch(e){}
+}
+function getAdminKey(){
+  try {
+    var k = localStorage.getItem(ADMIN_KEY);
+    if (!k){ k = ADMIN_CODE; localStorage.setItem(ADMIN_KEY, k); }
+    return k;
+  } catch(e){ return ADMIN_CODE; }
+}
+function seedIfNeeded(){
+  var students = loadStudents();
+  try {
+    if (!localStorage.getItem(SEEDED_KEY)){
+      var seeded = seedPastHistory(students);
+      var existing = loadChecks();
+      saveChecks(seeded.concat(existing));
+      localStorage.setItem(SEEDED_KEY, "1");
+    }
+  } catch(e){}
+}
+
+/* ---------- 2. VERDICT ENGINE ---------- */
+function limitFor(cls){
+  var p = POLICY_LIMITS[cls];
+  return p ? p.max : 4.5;
+}
+function classify(bagKg, limitKg){
+  if (bagKg > limitKg) return "over";
+  if (bagKg >= limitKg * 0.85) return "near";
+  return "safe";
+}
+var TIPS_OVER = [
+  "Carry only today's books — check the timetable the evening before.",
+  "Share a textbook with a bench partner on overlapping days.",
+  "Use one thin notebook per subject instead of thick ones.",
+  "Leave the water bottle at home — schools provide drinking water.",
+  "Ask the class teacher about a locker or book bank."
+];
+var TIPS_NEAR = [
+  "You're inside the limit, but close — removing one book keeps you safe.",
+  "Check tomorrow's timetable and drop what you won't need."
+];
+
+/* ---------- 3. ALERTS ENGINE (repeat heavy bags) ---------- */
+/* For one student, look at the most recent ALERT_WINDOW_DAYS described records
+   (i.e. days that have a bag record; today counts once weighed).
+   Returns {overs, windowUsed, isAlert, records} */
+function studentAlertState(adm){
+  var checks = loadChecks().filter(function(c){ return c.adm === adm; });
+  checks.sort(function(a,b){ return a.date < b.date ? 1 : -1; });          // newest first
+  var windowRecords = checks.slice(0, ALERT_WINDOW_DAYS);                   // most recent 5 records
+  var overs = windowRecords.filter(function(c){ return c.status === "over"; }).length;
+  return {
+    overs: overs,
+    windowUsed: windowRecords.length,
+    isAlert: overs >= ALERT_MIN_OVER,
+    records: windowRecords
+  };
+}
+
+/* All students currently in alert, sorted by severity (most overs first, then heaviest %) */
+function allAlerts(students){
+  var out = [];
+  for (var i = 0; i < students.length; i++){
+    var st = students[i];
+    var a = studentAlertState(st.adm);
+    if (a.isAlert){
+      var worstPct = 0;
+      a.records.forEach(function(r){ if (r.pct > worstPct) worstPct = r.pct; });
+      out.push({ student: st, overs: a.overs, windowUsed: a.windowUsed, worstPct: worstPct, records: a.records });
+    }
+  }
+  out.sort(function(a,b){ return (b.overs - a.overs) || (b.worstPct - a.worstPct); });
+  return out;
+}
+
+/* ---------- 4. LOGIN ---------- */
+var state = { session: null };
+
+function onLogin(){
+  var raw = $("inpAdm").value.trim();
+  $("loginErr").textContent = "";
+  if (!raw){ $("loginErr").textContent = "Please enter your admission number."; return; }
+
+  if (raw.toUpperCase() === getAdminKey().toUpperCase()){
+    state.session = { role: "admin", name: "Teacher / Admin" };
+    setSession(state.session);
+    enterApp();
+    return;
+  }
+
+  var students = loadStudents();
+  var found = null;
+  for (var i = 0; i < students.length; i++){
+    if (students[i].adm === raw){ found = students[i]; break; }
+  }
+  if (!found){
+    $("loginErr").textContent = "Admission number not found. Check your ID card (sample range: 10001–10050).";
+    return;
+  }
+  if (!found.present){
+    $("loginErr").textContent = "You are marked absent today, so bag check is not available. If this is wrong, contact your class teacher.";
+    return;
+  }
+  state.session = { role: "student", adm: found.adm, name: found.name, cls: found.cls, roll: found.roll };
+  setSession(state.session);
+  enterApp();
+}
+
+function logout(){
+  state.session = null;
+  setSession(null);
+  $("inpAdm").value = "";
+  enterApp();
+}
+
+/* ---------- 5. STUDENT SCREEN ---------- */
+function findTodayCheck(adm){
+  var checks = loadChecks();
+  var t = todayStr();
+  for (var i = 0; i < checks.length; i++){
+    if (checks[i].adm === adm && checks[i].date === t) return checks[i];
+  }
+  return null;
+}
+
+function openStudentScreen(){
+  var s = state.session;
+  var limit = limitFor(s.cls);
+  $("stuName").textContent = s.name;
+  $("stuMeta").textContent = "Class " + s.cls + " · Roll " + s.roll + " · Adm no " + s.adm;
+  $("inpLimit").value = POLICY_LIMITS[s.cls].min + "–" + limit + " kg allowed";
+  $("inpBag").value = "";
+  $("verdict").className = "verdict";
+  $("checkErr").textContent = "";
+
+  var todays = findTodayCheck(s.adm);
+  var box = $("myToday");
+  if (todays){
+    box.classList.remove("hidden");
+    box.innerHTML = '<b>You already weighed your bag today:</b> ' + round1(todays.bagKg) +
+      " kg (" + round1(todays.pct) + "% of the limit). Enter a new weight to correct it.";
+  } else {
+    box.classList.add("hidden");
+  }
+
+  renderMyHistory(s.adm);
+}
+
+function renderMyHistory(adm){
+  var mine = loadChecks().filter(function(c){ return c.adm === adm; });
+  mine.sort(function(a,b){ return a.date < b.date ? 1 : -1; });
+  var recent = mine.slice(0, 7);
+  var box = $("myHistory");
+  if (!recent.length){ box.innerHTML = '<div class="empty">No history yet — this will be your first record.</div>'; return; }
+  var rows = "";
+  recent.forEach(function(r){
+    var label = r.status === "safe" ? "OK" : r.status === "near" ? "Close" : "Over limit";
+    rows += "<tr><td>" + r.date + (r.date === todayStr() ? " <b>(today)</b>" : "") + "</td>" +
+      "<td>" + round1(r.bagKg) + " kg</td><td>" + round1(r.limitKg) + " kg</td>" +
+      "<td>" + round1(r.pct) + "%</td><td><span class='pill " + r.status + "'>" + label + "</span></td></tr>";
+  });
+  box.innerHTML = "<table><thead><tr><th>Date</th><th>Bag</th><th>Limit</th><th>% of limit</th><th>Status</th></tr></thead><tbody>" + rows + "</tbody></table>";
+  var a = studentAlertState(adm);
+  if (a.isAlert){
+    box.innerHTML += "<p class='err' style='margin-top:10px'>⚠️ Your bag has been over the limit on <b>" + a.overs +
+      " of the last " + a.windowUsed + "</b> school days. Your class teacher has been alerted — please talk to them about lightening your bag.</p>";
+  }
+}
+
+function onCheck(){
+  var s = state.session;
+  if (!s || s.role !== "student") return;
+  $("checkErr").textContent = "";
+
+  var bagKg = parseFloat($("inpBag").value);
+  if (!isFinite(bagKg) || bagKg <= 0){ $("checkErr").textContent = "Please enter a valid bag weight in kg (e.g. 4.2)."; return; }
+  if (bagKg > 30){ $("checkErr").textContent = "That looks too heavy for a school bag — please check the number."; return; }
+
+  var limit = limitFor(s.cls);
+  var pct = (bagKg / limit) * 100;
+  var status = classify(bagKg, limit);
+
+  showVerdict(status, bagKg, limit, pct);
+
+  // one record per student per day (re-entry corrects it)
+  var checks = loadChecks();
+  checks = checks.filter(function(c){ return !(c.adm === s.adm && c.date === todayStr()); });
+  checks.unshift({
+    adm: s.adm, name: s.name, cls: s.cls, roll: s.roll,
+    bagKg: bagKg, limitKg: limit, pct: pct, status: status,
+    date: todayStr(), at: new Date().toISOString()
+  });
+  saveChecks(checks);
+  openStudentScreen();
+}
+
+function showVerdict(status, bagKg, limit, pct){
+  var v = $("verdict");
+  v.className = "verdict show " + status;
+  if (status === "safe"){
+    $("vTitle").textContent = "✅ GOOD — your bag is fine";
+    $("vDetail").textContent = "Well done! Your bag is within the allowed limit for your class.";
+  } else if (status === "near"){
+    $("vTitle").textContent = "⚠️ CLOSE TO THE LIMIT";
+    $("vDetail").textContent = "Your bag is allowed but nearly at the limit. Removing one book keeps you safely inside.";
+  } else {
+    $("vTitle").textContent = "❌ HEAVY — over the allowed limit";
+    $("vDetail").textContent = "Your bag is " + round1(bagKg - limit) + " kg over the allowed limit for Class " + state.session.cls + ". Please lighten it.";
+  }
+  $("vBag").textContent = round1(bagKg) + " kg";
+  $("vLimit").textContent = round1(limit) + " kg";
+  $("vPct").textContent = round1(pct) + "%";
+  $("vOver").textContent = bagKg > limit ? round1(bagKg - limit) + " kg" : "0 kg";
+
+  var tips = status === "over" ? TIPS_OVER : (status === "near" ? TIPS_NEAR : []);
+  var ul = $("vTips"); ul.innerHTML = "";
+  for (var i = 0; i < tips.length; i++){
+    var li = document.createElement("li"); li.textContent = tips[i]; ul.appendChild(li);
+  }
+}
+
+/* ---------- 6. ADMIN DASHBOARD ---------- */
+var adminFilter = "all";
+
+function renderAdmin(){
+  $("admDate").textContent = "Today: " + todayStr();
+  var sel = $("admClass").value;
+  var students = loadStudents();
+  var checks = loadChecks();
+  var t = todayStr();
+
+  var scope = students.filter(function(st){ return sel === "ALL" || st.cls === sel; });
+  var present = scope.filter(function(st){ return st.present; });
+  var presentAdms = {};
+  present.forEach(function(st){ presentAdms[st.adm] = true; });
+
+  // today's records only
+  var todayChecks = {};
+  checks.forEach(function(c){ if (c.date === t && presentAdms[c.adm]) todayChecks[c.adm] = c; });
+
+  var weighed = Object.keys(todayChecks).length;
+  var missing = present.filter(function(st){ return !todayChecks[st.adm]; });
+
+  var overToday = [];
+  Object.keys(todayChecks).forEach(function(adm){
+    if (todayChecks[adm].status === "over") overToday.push(todayChecks[adm]);
+  });
+  overToday.sort(function(a,b){ return b.pct - a.pct; });
+
+  // alerts in scope
+  var alerts = allAlerts(scope);
+
+  $("kPresent").textContent = present.length;
+  $("kWeighed").textContent = weighed;
+  $("kMissing").textContent = missing.length;
+  $("kOver").textContent = overToday.length;
+  $("kAlerts").textContent = alerts.length;
+
+  // alert box
+  $("alertRuleText").textContent = "Rule: bag over the limit on " + ALERT_MIN_OVER + " or more of the last " +
+    ALERT_WINDOW_DAYS + " school days → teacher is notified. (Change ALERT_WINDOW_DAYS / ALERT_MIN_OVER in the code.)";
+  var al = $("alertList");
+  al.innerHTML = "";
+  if (!alerts.length){
+    al.innerHTML = "<li class='muted'>No repeat offenders in this class right now. 👍</li>";
+  } else {
+    alerts.forEach(function(a){
+      var li = document.createElement("li");
+      var dots = "";
+      a.records.forEach(function(r){
+        dots += "<span class='day-dot " + r.status + "' title='" + r.date + ": " + round1(r.bagKg) + " kg (" + r.status + ")'></span>";
+      });
+      li.innerHTML = "<b>" + a.student.name + "</b> · Class " + a.student.cls + " · Roll " + a.student.roll +
+        " · Adm " + a.student.adm +
+        " <span class='muted'>— over " + a.overs + " of last " + a.windowUsed + " days (worst " + round1(a.worstPct) + "% of limit)</span>" +
+        "<span class='days'>" + dots + "</span>";
+      al.appendChild(li);
+    });
+  }
+
+  // missing box
+  var mb = $("missingBox"), ml = $("missingList");
+  if (!missing.length){
+    mb.style.display = "none";
+  } else {
+    mb.style.display = "block";
+    $("missingTitle").textContent = "🚨 " + missing.length + " present student(s) have NOT weighed their bag yet";
+    ml.innerHTML = "";
+    missing.slice(0, 40).forEach(function(st){
+      var li = document.createElement("li");
+      li.textContent = st.adm + " — " + st.name + " · Class " + st.cls + " · Roll " + st.roll;
+      ml.appendChild(li);
+    });
+  }
+
+  // class summary
+  var classRows = "";
+  ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"].forEach(function(cls){
+    if (sel !== "ALL" && cls !== sel) return;
+    var clsPresent = students.filter(function(st){ return st.cls === cls && st.present; });
+    if (!clsPresent.length) return;
+    var clsWeighed = 0, clsOver = 0;
+    clsPresent.forEach(function(st){
+      var c = todayChecks[st.adm];
+      if (c){ clsWeighed++; if (c.status === "over") clsOver++; }
+    });
+    var acc = clsWeighed ? Math.round(((clsWeighed - clsOver) / clsWeighed) * 100) : 0;   // share of weighed bags that passed
+    classRows += "<tr><td>Class " + cls + "</td><td>" + clsPresent.length + "</td><td>" + clsWeighed + "</td><td>" +
+      (clsPresent.length - clsWeighed) + "</td><td>" + clsOver + "</td><td><b>" + acc + "%</b></td></tr>";
+  });
+  $("classSummary").innerHTML = "<table><thead><tr><th>Class</th><th>Present</th><th>Weighed</th><th>Missing</th><th>Over limit</th><th>Acceptance</th></tr></thead><tbody>" + classRows + "</tbody></table>";
+
+  // student table
+  var rows = "";
+  scope.forEach(function(st){
+    if (!st.present && adminFilter === "all") return;
+    var c = todayChecks[st.adm];
+    var a = studentAlertState(st.adm);
+
+    if (adminFilter === "missing" && (c || !st.present)) return;
+    if (adminFilter === "over" && (!c || c.status !== "over")) return;
+    if (adminFilter === "alerts" && !a.isAlert) return;
+
+    var statusCell = !st.present ? "<span class='pill grey'>Absent</span>"
+      : !c ? "<span class='pill grey'>Not weighed</span>"
+      : "<span class='pill " + c.status + "'>" + (c.status === "safe" ? "OK" : c.status === "near" ? "Close" : "Over") + "</span>";
+
+    var historyDots = "";
+    a.records.slice(0, 6).forEach(function(r){
+      historyDots += "<span class='day-dot " + r.status + "' title='" + r.date + ": " + round1(r.bagKg) + " kg'></span>";
+    });
+    if (!historyDots) historyDots = "<span class='muted'>—</span>";
+
+    var alertCell = a.isAlert ? "<span class='pill over'>ALERT</span> <span class='muted'>" + a.overs + "/" + a.windowUsed + "</span>" : "<span class='muted'>—</span>";
+
+    rows += "<tr><td>" + st.adm + "</td><td>" + st.name + "</td><td>Class " + st.cls + "</td><td>" + st.roll + "</td>" +
+      "<td>" + (c ? round1(c.bagKg) + " kg" : "—") + "</td>" +
+      "<td>" + (c ? round1(c.pct) + "%" : "—") + "</td>" +
+      "<td>" + statusCell + "</td>" +
+      "<td><div class='history-strip'>" + historyDots + "</div></td>" +
+      "<td>" + alertCell + "</td></tr>";
+  });
+  $("studentTable").innerHTML = rows
+    ? "<table><thead><tr><th>Adm no</th><th>Name</th><th>Class</th><th>Roll</th><th>Bag today</th><th>% of limit</th><th>Today</th><th>Last 6 days</th><th>Alert</th></tr></thead><tbody>" + rows + "</tbody></table>"
+    : '<div class="empty">No students match this filter.</div>';
+}
+
+/* ---------- 7. CSV / RESET / INIT ---------- */
+function downloadCsv(name, lines){
+  var blob = new Blob([lines.join("\n")], { type: "text/csv" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+}
+
+function exportTodayCsv(){
+  var students = loadStudents();
+  var checks = loadChecks();
+  var t = todayStr();
+  var sel = $("admClass").value;
+  var byAdm = {};
+  checks.forEach(function(c){ if (c.date === t) byAdm[c.adm] = c; });
+
+  var lines = ["Date,Class,Adm no,Roll,Name,Present,Bag kg,Limit kg,% of limit,Status,Alert(over 3 of last 5)"];
+  students.forEach(function(st){
+    if (sel !== "ALL" && st.cls !== sel) return;
+    var c = byAdm[st.adm];
+    var a = studentAlertState(st.adm);
+    lines.push([
+      t, "Class " + st.cls, st.adm, st.roll, '"' + st.name + '"',
+      st.present ? "yes" : "no",
+      c ? round1(c.bagKg) : "", round1(limitFor(st.cls)),
+      c ? round1(c.pct) : "",
+      !st.present ? "absent" : c ? c.status : "not-weighed",
+      a.isAlert ? "YES" : ""
+    ].join(","));
+  });
+  downloadCsv("bag-check-today-" + t + ".csv", lines);
+}
+
+function exportHistoryCsv(){
+  var sel = $("admClass").value;
+  var checks = loadChecks().filter(function(c){ return sel === "ALL" || c.cls === sel; });
+  checks.sort(function(a,b){ return a.date < b.date ? -1 : 1; });
+  var lines = ["Date,Class,Adm no,Roll,Name,Bag kg,Limit kg,% of limit,Status"];
+  checks.forEach(function(c){
+    lines.push([c.date, "Class " + c.cls, c.adm, c.roll, '"' + c.name + '"',
+      round1(c.bagKg), round1(c.limitKg), round1(c.pct), c.status].join(","));
+  });
+  downloadCsv("bag-check-history-" + todayStr() + ".csv", lines);
+}
+
+function resetDemo(){
+  if (!confirm("Reset all demo data (students, attendance, bag history) back to the start?")) return;
+  try {
+    localStorage.removeItem(STUDENTS_KEY);
+    localStorage.removeItem(CHECKS_KEY);
+    localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(SEEDED_KEY);
+  } catch(e){}
+  state.session = null;
+  seedIfNeeded();
+  enterApp();
+}
+
+function renderPolicyTable(){
+  var order = ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
+  var rows = "";
+  order.forEach(function(cls){
+    var p = POLICY_LIMITS[cls];
+    rows += "<tr><td>Class " + cls + "</td><td>" + p.min + "–" + p.max + " kg</td><td><b>" + p.max + " kg</b></td></tr>";
+  });
+  $("policyTable").innerHTML = rows;
+  $("sampleCount").textContent = String(loadStudents().length);
+}
+
+function enterApp(){
+  var s = state.session;
+  var login = $("screen-login"), check = $("screen-check"), admin = $("screen-admin");
+  var bar = $("sessionBar"), who = $("sessionWho");
+
+  if (!s){
+    login.classList.remove("hidden"); check.classList.add("hidden"); admin.classList.add("hidden");
+    bar.classList.add("hidden");
+    $("inpAdm").value = "";
+    $("loginErr").textContent = "";
+    renderPolicyTable();
+    return;
+  }
+  login.classList.add("hidden");
+  bar.classList.remove("hidden");
+  if (s.role === "admin"){
+    check.classList.add("hidden");
+    admin.classList.remove("hidden");
+    who.textContent = "👩‍🏫 Logged in: Teacher / Admin";
+    renderAdmin();
+  } else {
+    admin.classList.add("hidden");
+    check.classList.remove("hidden");
+    who.textContent = "🎒 " + s.name + " · Class " + s.cls + " · Roll " + s.roll;
+    openStudentScreen();
+  }
+  renderPolicyTable();
+}
+
+document.addEventListener("DOMContentLoaded", function(){
+  getAdminKey();
+  seedIfNeeded();
+
+  $("btnLogin").addEventListener("click", onLogin);
+  $("inpAdm").addEventListener("keydown", function(e){ if (e.key === "Enter") onLogin(); });
+  $("btnLogout").addEventListener("click", logout);
+  $("btnNotMe").addEventListener("click", logout);
+  $("btnCheck").addEventListener("click", onCheck);
+  $("inpBag").addEventListener("keydown", function(e){ if (e.key === "Enter") onCheck(); });
+
+  $("admClass").addEventListener("change", renderAdmin);
+  $("btnCsv").addEventListener("click", exportTodayCsv);
+  $("btnCsvAll").addEventListener("click", exportHistoryCsv);
+  $("btnReset").addEventListener("click", resetDemo);
+
+  var fbtns = document.querySelectorAll(".mini-tabs button");
+  for (var i = 0; i < fbtns.length; i++){
+    fbtns[i].addEventListener("click", function(){
+      for (var j = 0; j < fbtns.length; j++) fbtns[j].classList.remove("active");
+      this.classList.add("active");
+      adminFilter = this.getAttribute("data-filter");
+      renderAdmin();
+    });
+  }
+
+  state.session = getSession();
+  enterApp();
+});
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a66add9b0cc80d2a',t:'MTc5NjcyMzQyNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a66add9b0cc80d2a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>

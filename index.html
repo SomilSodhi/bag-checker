@@ -3,296 +3,971 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="description" content="School Bag Weight Checker — students log bag weight by admission number; teachers see attendance tally, history and repeat-offender alerts." />
-<title>School Bag Weight Checker</title>
+<meta name="description" content="School Register — bag weight checker and attendance register for Kailash Bahl DAV Senior Secondary Public School, Sector 7-B, Chandigarh." />
+<title>School Register — KB DAV-7, Sector 7-B, Chandigarh</title>
 <!-- Single-file app (HTML + CSS + JS in one file) on purpose:
-     hosts anywhere for free, works offline by double-click, nothing to install. -->
+     hosts anywhere for free, works offline by double-click, nothing to install.
+     Visual language: technical drawing sheet — hairline rules, mono micro-labels,
+     numbered sections, tolerance-gauge readouts. Fonts are optional (they load
+     from Google Fonts when online, otherwise system stacks take over). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+  /* ---------- 1. DESIGN TOKENS ---------- */
   :root{
-    --ink:#12263a; --muted:#5b6b7b; --bg:#f2f6fb; --card:#ffffff;
-    --brand:#0b6e4f; --brand2:#0a4f3a;
-    --safe:#0b6e4f; --safe-bg:#e3f4ec;
-    --near:#b36b00; --near-bg:#fdf1dd;
-    --over:#b3261e; --over-bg:#fbe4e2;
-    --alert:#7a1f5c; --alert-bg:#f7e8f2;
-    --line:#dbe4ee;
+    --paper:#f5f5f2; --panel:#ffffff;
+    --ink:#15181d; --ink-2:#3e4550; --ink-3:#6d747f;
+    --rule:rgba(21,24,29,.14); --rule-2:rgba(21,24,29,.32);
+    --accent:#1d3f77; --accent-wash:rgba(29,63,119,.06);
+    --green:#1c6449; --green-wash:rgba(28,100,73,.07);
+    --amber:#8a5a06; --amber-wash:rgba(138,90,6,.07);
+    --signal:#c0261d; --signal-wash:rgba(192,38,29,.06);
+    --sans:"Archivo","Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box}
-  body{margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5}
-  header.hero{background:linear-gradient(135deg,var(--brand),var(--brand2)); color:#fff; padding:20px 18px 16px}
-  header.hero h1{margin:0 0 3px; font-size:clamp(1.3rem,2.4vw,1.8rem)}
-  header.hero .sub{font-size:.9rem; opacity:.92}
-  header.hero .rule{display:inline-block; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35); border-radius:999px; padding:3px 12px; font-size:.78rem; margin-top:8px}
-  header.hero .session{margin-top:10px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:.85rem}
-  header.hero .session button{background:rgba(255,255,255,.15); color:#fff; border:1px solid rgba(255,255,255,.4); border-radius:999px; padding:4px 12px; font-size:.78rem; cursor:pointer}
-  main{max-width:980px; margin:0 auto; padding:14px 14px 60px}
-  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:14px; box-shadow:0 1px 2px rgba(18,38,58,.05)}
-  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
-  @media(max-width:600px){.grid2{grid-template-columns:1fr}}
-  label{display:block; font-size:.82rem; font-weight:600; margin-bottom:5px; color:var(--muted)}
-  input,select{width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:10px; font-size:1rem; background:#fbfdff; color:var(--ink)}
-  input:focus,select:focus{outline:2px solid #9fd3c0; border-color:var(--brand)}
-  .btn{display:inline-block; width:100%; margin-top:14px; padding:13px 16px; border:0; border-radius:12px; background:var(--brand); color:#fff; font-size:1.02rem; font-weight:700; cursor:pointer}
-  .btn:active{transform:translateY(1px)}
-  .btn.small{width:auto; padding:8px 14px; font-size:.85rem; margin:0}
-  .btn.ghost{background:#fff; color:var(--ink); border:1px solid var(--line); font-weight:600}
-  .btn.danger{background:#fff; color:var(--over); border:1px solid var(--line); font-weight:600}
-  .muted{color:var(--muted); font-size:.85rem}
-  .err{color:var(--over); font-size:.88rem; margin-top:8px; min-height:1em}
-  .empty{padding:24px 10px; text-align:center; color:var(--muted); font-size:.9rem}
-  .student-banner{display:flex; gap:12px; align-items:center; background:#eef4fb; border:1px solid #cfe0f2; border-radius:12px; padding:12px 14px; margin-bottom:14px; flex-wrap:wrap}
-  .student-banner .who{font-weight:700}
-  .student-banner .meta{font-size:.85rem; color:var(--muted)}
-  .student-banner button{margin-left:auto}
-  .verdict{margin-top:16px; border-radius:14px; padding:16px; display:none}
-  .verdict.show{display:block}
-  .verdict.safe{background:var(--safe-bg); border:1px solid #b7dfcc}
-  .verdict.near{background:var(--near-bg); border:1px solid #ecd3a3}
-  .verdict.over{background:var(--over-bg); border:1px solid #eeb8b2}
-  .verdict h2{margin:0; font-size:1.45rem}
-  .verdict.safe h2{color:var(--safe)} .verdict.near h2{color:var(--near)} .verdict.over h2{color:var(--over)}
-  .verdict .detail{font-size:.95rem; margin-top:4px}
-  .figures{display:flex; gap:18px; flex-wrap:wrap; margin-top:10px}
-  .figures b{font-size:1.05rem; display:block}
-  .figures span{font-size:.72rem; color:var(--muted)}
-  .tips{margin:12px 0 0; padding:0; list-style:none}
-  .tips li{padding:7px 0; border-top:1px dashed rgba(18,38,58,.14); font-size:.9rem}
-  .tips li::before{content:"▸ "; color:var(--brand); font-weight:700}
-  table{width:100%; border-collapse:collapse; font-size:.88rem}
-  th,td{padding:8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle}
-  th{font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted)}
-  .pill{display:inline-block; padding:2px 9px; border-radius:999px; font-size:.74rem; font-weight:700; white-space:nowrap}
-  .pill.safe{background:var(--safe-bg); color:var(--safe)} .pill.near{background:var(--near-bg); color:var(--near)}
-  .pill.over{background:var(--over-bg); color:var(--over)} .pill.grey{background:#eef1f5; color:var(--muted)}
-  .kpis{display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:14px}
-  @media(max-width:700px){.kpis{grid-template-columns:1fr 1fr}}
-  .kpi{background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px}
-  .kpi b{font-size:1.35rem; display:block}
-  .kpi span{font-size:.72rem; color:var(--muted)}
-  .kpi.alert{border-color:#e3b9d5; background:var(--alert-bg)}
-  .kpi.alert b{color:var(--alert)}
-  .adminbar{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px}
-  .adminbar select{width:auto; padding:8px 10px; font-size:.88rem}
-  .adminbar .spacer{flex:1}
-  .missing-box{border:1px solid #eeb8b2; background:#fdf3f2; border-radius:12px; padding:14px; margin-bottom:14px}
-  .missing-box h3{margin:0 0 8px; font-size:.95rem; color:var(--over)}
-  .missing-box ul{margin:0; padding-left:18px; font-size:.88rem}
-  .alert-box{border:1px solid #e3b9d5; background:var(--alert-bg); border-radius:12px; padding:14px; margin-bottom:14px}
-  .alert-box h3{margin:0 0 4px; font-size:.95rem; color:var(--alert)}
-  .alert-box .sub{font-size:.8rem; color:var(--muted); margin-bottom:10px}
-  .alert-box ul{margin:0; padding:0; list-style:none}
-  .alert-box li{font-size:.9rem; padding:8px 0; border-top:1px dashed rgba(122,31,92,.2); display:flex; gap:8px; align-items:center; flex-wrap:wrap}
-  .alert-box li:first-child{border-top:0}
-  .alert-box li button{margin-left:auto}
-  .days{display:inline-flex; gap:3px}
-  .day-dot{width:14px; height:14px; border-radius:4px; display:inline-block; font-size:0}
-  .day-dot.ok{background:#bfe3d1} .day-dot.near{background:#f0d3a0} .day-dot.over{background:#eab3ad} .day-dot.none{background:#e4e9f0}
-  .section-title{font-size:1.02rem; margin:0 0 10px}
-  .mini-tabs{display:flex; gap:8px; margin-bottom:14px}
-  .mini-tabs button{flex:1; padding:9px 6px; border:1px solid var(--line); border-radius:10px; background:#fff; font-size:.88rem; cursor:pointer; color:var(--muted)}
-  .mini-tabs button.active{background:var(--ink); color:#fff; border-color:var(--ink); font-weight:600}
-  .cite{font-size:.78rem; color:var(--muted); margin-top:10px}
-  .policy-note{background:#eef4fb; border:1px solid #cfe0f2; border-radius:12px; padding:12px 14px; font-size:.88rem; margin-top:12px}
-  .history-strip{display:flex; gap:4px; flex-wrap:wrap}
-  footer{text-align:center; font-size:.75rem; color:var(--muted); padding:20px 10px 40px}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0; background:var(--paper); color:var(--ink);
+    font:400 14.5px/1.55 var(--sans); font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased}
+  ::selection{background:var(--accent); color:#fff}
   .hidden{display:none !important}
+
+  /* ---------- 2. MICRO-LABEL PATTERN (mono, uppercase, tracked) ---------- */
+  label,th,.readout span,.panel-title,.stamp,.who-line2,.signout,.btn,
+  .mini-tabs button,.figures dt,.modal-body h3,.foot-lbl,.foot-legal,.foot-meta dt,.pill,.chip{
+    font-family:var(--mono); text-transform:uppercase;
+  }
+
+  /* ---------- 3. SHEET HEADER ---------- */
+  header.sheet{position:sticky; top:0; z-index:30; background:rgba(245,245,242,.95);
+    backdrop-filter:saturate(180%) blur(6px); border-bottom:1px solid var(--rule-2)}
+  header.sheet .inner{max-width:1080px; margin:0 auto; padding:7px 18px 11px}
+  .strip{display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap;
+    padding-bottom:6px; border-bottom:1px solid var(--rule);
+    font-family:var(--mono); font-size:8.5px; letter-spacing:.15em;
+    text-transform:uppercase; color:var(--ink-3)}
+  .mast{display:flex; align-items:center; gap:11px; flex-wrap:wrap; padding-top:10px}
+  .mark{width:9px; height:9px; background:var(--accent); flex:0 0 9px}
+  h1{margin:0; font-size:clamp(1.28rem,3.1vw,1.8rem); font-weight:700;
+    letter-spacing:-.035em; line-height:1; color:var(--ink)}
+  .infobtn{width:21px; height:21px; flex:0 0 21px; padding:0; border:1px solid var(--rule-2);
+    background:#fff; color:var(--ink-2); border-radius:0; cursor:pointer;
+    font-family:var(--mono); font-size:10px; font-weight:500; font-style:normal;
+    line-height:1; display:inline-flex; align-items:center; justify-content:center}
+  .infobtn:hover{background:var(--accent); border-color:var(--accent); color:#fff}
+  .account{display:flex; align-items:center; gap:9px; margin-left:auto}
+  .who-wrap{text-align:right; line-height:1.25}
+  .who-line1{display:block; font-size:12.5px; font-weight:600; letter-spacing:-.01em}
+  .who-line2{display:block; font-size:8.5px; letter-spacing:.12em; color:var(--ink-3)}
+  .avatar{width:27px; height:27px; flex:0 0 27px; border-radius:50%;
+    border:1px solid var(--rule-2); background:#fff; color:var(--accent);
+    font-family:var(--mono); font-size:10px; font-weight:600;
+    display:flex; align-items:center; justify-content:center; user-select:none}
+  .signout{background:#fff; border:1px solid var(--rule-2); color:var(--ink);
+    padding:5px 9px; font-size:8.5px; letter-spacing:.12em; cursor:pointer}
+  .signout:hover{background:var(--ink); border-color:var(--ink); color:#fff}
+  @media(max-width:640px){ .strip span:nth-child(2){display:none} .strip{letter-spacing:.1em} }
+  @media(max-width:560px){ .account{width:100%; margin-left:0; justify-content:flex-end} }
+
+  /* ---------- 4. SHEET BODY ---------- */
+  main{max-width:1080px; margin:0 auto; padding:18px 18px 8px;
+    min-height:calc(100vh - 250px)}
+  .panel{background:var(--panel); border:1px solid var(--rule); margin:0 0 14px}
+  .panel-head{display:flex; align-items:baseline; gap:6px 14px; flex-wrap:wrap;
+    padding:9px 15px; border-bottom:1px solid var(--rule)}
+  .panel-title{margin:0; font-size:9.5px; font-weight:600; letter-spacing:.14em; color:var(--ink);
+    display:flex; align-items:center; gap:9px}
+  .panel-note{margin:0 0 0 auto; font-size:11.5px; color:var(--ink-3); text-align:right;
+    text-transform:none; letter-spacing:0; font-family:var(--sans)}
+  .panel-body{padding:15px}
+  .panel.flag{border-left:2px solid var(--signal)}
+  .panel.flag .panel-head{background:var(--signal-wash)}
+  .panel.pending{border-left:2px solid var(--rule-2)}
+
+
+  /* ---------- 5. FORM ELEMENTS ---------- */
+  .field-row{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  @media(max-width:620px){.field-row{grid-template-columns:1fr; gap:11px}}
+  label{display:block; font-size:8.5px; letter-spacing:.13em; color:var(--ink-3); margin-bottom:5px}
+  input,select{width:100%; padding:10px 11px; border:1px solid var(--rule-2); border-radius:0;
+    background:#fff; color:var(--ink); font-family:var(--mono); font-size:14px; letter-spacing:.04em}
+  input::placeholder{color:var(--ink-3); opacity:.75; font-size:12.5px; letter-spacing:.02em}
+  input:focus,select:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 1px var(--accent)}
+  .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:0;
+    padding:11px 18px; font-size:9.5px; font-weight:600; letter-spacing:.13em;
+    cursor:pointer; width:100%}
+  .btn:hover{background:var(--ink); border-color:var(--ink)}
+  .btn:active{transform:translateY(1px)}
+  .btn.small{width:auto; padding:7px 12px; font-size:8.5px; margin:0}
+  .btn.ghost{background:#fff; color:var(--ink); border-color:var(--rule-2)}
+  .btn.ghost:hover{background:var(--ink); color:#fff; border-color:var(--ink)}
+  .btn.google{background:#fff; color:var(--ink); border-color:var(--rule-2); margin-top:9px; gap:9px}
+  .btn.google:hover{background:#f2f2ee; color:var(--ink); border-color:var(--ink)}
+  .gmark{display:inline-flex; align-items:center; justify-content:center; width:17px; height:17px;
+    border:1px solid var(--rule-2); border-radius:50%; font-family:var(--mono); font-size:10px;
+    font-weight:600; color:var(--accent)}
+  .btn.danger{background:#fff; color:var(--signal); border-color:var(--rule-2)}
+  .btn:focus-visible,.infobtn:focus-visible,.signout:focus-visible,.chip:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  .err{font-family:var(--mono); font-size:11px; letter-spacing:.02em; color:var(--signal); margin:0}
+  .err:empty{display:none}
+  .err:not(:empty){margin-top:11px; border-left:2px solid var(--signal);
+    background:var(--signal-wash); padding:6px 9px}
+  .err.ok{color:var(--green)}
+  .err.ok:not(:empty){border-left-color:var(--green); background:var(--green-wash)}
+  .note,.cite{font-size:11.5px; line-height:1.5; color:var(--ink-3); margin:11px 0 0}
+  .note.warn{color:var(--amber)}
+  .muted{color:var(--ink-3)}
+  .empty{padding:22px 8px; text-align:center; color:var(--ink-3); font-size:12px;
+    font-family:var(--mono); letter-spacing:.06em; text-transform:uppercase}
+
+  /* ---------- 6. READOUT STRIP (KPIs) ---------- */
+  .readouts{display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--rule);
+    background:#fff; margin-bottom:14px}
+  .readout{padding:11px 14px; border-left:1px solid var(--rule)}
+  .readout:first-child{border-left:0}
+  .readout span{display:block; font-size:8.5px; letter-spacing:.11em; color:var(--ink-3)}
+  .readout b{display:block; font-family:var(--mono); font-size:1.45rem; font-weight:500;
+    letter-spacing:-.03em; line-height:1.3}
+  .readout.hl b{color:var(--accent)}
+  .readout.alert b{color:var(--signal)}
+  @media(max-width:700px){.readouts{grid-template-columns:1fr 1fr}
+    .readout:nth-child(3){border-left:0}
+    .readout:nth-child(n+3){border-top:1px solid var(--rule)}}
+
+  /* ---------- 7. TOOLBAR ---------- */
+  .toolbar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;
+    border:1px solid var(--rule); background:#fff; padding:8px 12px}
+  .toolbar label{margin:0; font-size:8.5px; color:var(--ink-3)}
+  .toolbar select{width:auto; padding:6px 9px; font-size:11px}
+  .toolbar .spacer{flex:1}
+  .stamp{font-size:9px; letter-spacing:.12em; color:var(--ink-3)}
+
+  /* ---------- 8. TABLES ---------- */
+  .table-wrap{overflow-x:auto}
+  .table-wrap.cap{max-height:352px; overflow-y:auto}
+  .table-wrap.cap thead th{position:sticky; top:0; background:#fff; z-index:1}
+  table{width:100%; border-collapse:collapse; font-size:12.5px}
+  th{font-size:8.5px; letter-spacing:.11em; color:var(--ink-3); font-weight:500;
+    text-align:left; padding:7px 9px; border-bottom:1px solid var(--rule-2); white-space:nowrap}
+  td{padding:7px 9px; border-bottom:1px solid var(--rule); vertical-align:middle; color:var(--ink-2)}
+  td:first-child{font-family:var(--mono); font-size:11.5px; color:var(--ink-2)}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover td{background:#fafaf7}
+  td b{color:var(--ink)}
+
+  /* ---------- 9. STATUS TAGS (replace rounded pills) ---------- */
+  .pill{display:inline-block; padding:1px 6px; border:1px solid currentColor; border-radius:0;
+    font-size:8px; font-weight:500; letter-spacing:.1em; line-height:1.6; white-space:nowrap}
+  .pill.safe{color:var(--green); background:var(--green-wash)}
+  .pill.near{color:var(--amber); background:var(--amber-wash)}
+  .pill.over{color:var(--signal); background:var(--signal-wash)}
+  .pill.grey{color:var(--ink-3); background:#f5f5f2; border-color:var(--rule-2)}
+
+  /* ---------- 10. DAY MARKS (tolerance ticks) ---------- */
+  .history-strip{display:flex; gap:3px}
+  .day-dot{width:10px; height:10px; border:1px solid var(--rule-2); background:#fff;
+    display:inline-block; font-size:0}
+  .day-dot.ok{border-color:var(--green); background:var(--green-wash)}
+  .day-dot.near{border-color:var(--amber); background:var(--amber-wash)}
+  .day-dot.over{border-color:var(--signal); background:var(--signal)}
+  .day-dot.none{border-color:var(--rule)}
+
+  /* ---------- 11. ALERTS / MISSING LISTS ---------- */
+  .alert-box ul{margin:0; padding:0; list-style:none}
+  .alert-box li{font-size:12.5px; color:var(--ink-2); padding:7px 0;
+    border-top:1px solid var(--rule); display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .alert-box li:first-child{border-top:0}
+  .alert-box ul.cap{max-height:330px; overflow-y:auto}
+  .alert-box .more{font-family:var(--mono); font-size:9px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--ink-3); padding-top:7px; border-top:1px solid var(--rule)}
+  .missing-box ul{margin:0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:5px}
+  .missing-box li{padding:2px 7px; border:1px solid var(--rule); background:#fff;
+    font-family:var(--mono); font-size:10px; letter-spacing:.03em; color:var(--ink-2); white-space:nowrap}
+
+  /* ---------- 12. STUDENT PREVIEW BANNER ---------- */
+  .student-banner{display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+    border:1px solid var(--rule-2); border-left:2px solid var(--accent);
+    background:#fbfbf8; padding:10px 13px; margin-bottom:12px}
+  .student-banner .who{font-weight:600; letter-spacing:-.01em}
+  .student-banner .meta{font-family:var(--mono); font-size:10.5px; letter-spacing:.05em; color:var(--ink-3)}
+
+  /* ---------- 13. QUICK CHIPS ---------- */
+  .quick-chips{display:flex; gap:6px; flex-wrap:wrap; margin-top:10px}
+  .chip{border:1px solid var(--rule-2); background:#fff; color:var(--ink-2);
+    padding:2px 7px; font-size:9.5px; letter-spacing:.08em; cursor:pointer}
+  .chip:hover{background:var(--accent); border-color:var(--accent); color:#fff}
+
+  /* ---------- 14. VERDICT + TOLERANCE GAUGE ---------- */
+  .verdict{display:none; margin-top:16px; padding:15px; border:1px solid var(--rule-2);
+    border-left-width:3px; background:#fff}
+  .verdict.show{display:block}
+  .verdict.safe{border-left-color:var(--green)} .verdict.near{border-left-color:var(--amber)}
+  .verdict.over{border-left-color:var(--signal)}
+  .verdict h2{margin:0; font-size:1.02rem; font-weight:700; letter-spacing:-.02em}
+  .verdict.safe h2{color:var(--green)} .verdict.near h2{color:var(--amber)}
+  .verdict.over h2{color:var(--signal)}
+  .verdict .detail{font-size:13px; color:var(--ink-2); margin-top:3px}
+  .gauge{padding-top:15px; margin-top:15px; border-top:1px solid var(--rule)}
+  .gauge-track{position:relative; height:13px; border:1px solid var(--rule-2); background:#fff}
+  .gauge-zone{position:absolute; left:76.92%; right:0; top:0; bottom:0;
+    background:repeating-linear-gradient(45deg,var(--signal-wash) 0 3px,transparent 3px 6px);
+    border-left:1px solid var(--signal)}
+  .gauge-fill{position:absolute; left:0; top:0; bottom:0; width:0; background:var(--accent);
+    transition:width .4s cubic-bezier(.2,.7,0,1)}
+  .gauge-fill.safe{background:var(--green)} .gauge-fill.near{background:var(--amber)}
+  .gauge-fill.over{background:var(--signal)}
+  .gauge-limit{position:absolute; left:76.92%; top:-13px; transform:translateX(-50%); z-index:3;
+    font-family:var(--mono); font-size:8px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--signal); white-space:nowrap}
+  .gauge-limit::after{content:""; position:absolute; left:50%; top:13px; width:1px; height:15px;
+    background:var(--signal)}
+  .gauge-fill{z-index:2}
+  .gauge-scale{position:relative; height:14px; margin-top:5px;
+    font-family:var(--mono); font-size:8px; letter-spacing:.12em; color:var(--ink-3)}
+  .gauge-scale span{position:absolute; top:0; transform:translateX(-50%); white-space:nowrap}
+  .gauge-scale span:nth-child(1){left:0; transform:none}
+  .gauge-scale span:nth-child(2){left:38.46%}
+  .gauge-scale span:nth-child(3){left:76.92%}
+  .gauge-scale span:nth-child(4){left:100%; transform:translateX(-100%)}
+  .figures{display:grid; grid-template-columns:repeat(4,1fr); gap:1px;
+    background:var(--rule); border-top:1px solid var(--rule); margin:15px 0 0}
+  .figures > div{background:#fff; padding:9px 12px 3px}
+  @media(max-width:740px){.figures{grid-template-columns:1fr 1fr}}
+  .figures dt{font-size:8px; letter-spacing:.11em; color:var(--ink-3); margin:0}
+  .figures dd{margin:2px 0 0; font-family:var(--mono); font-size:14.5px; font-weight:500;
+    letter-spacing:-.01em; color:var(--ink)}
+  .tips{margin:14px 0 0; padding:0; list-style:none}
+  .tips li{display:flex; gap:8px; padding:6px 0; border-top:1px solid var(--rule);
+    font-size:12.5px; color:var(--ink-2)}
+  .tips li::before{content:"→"; font-family:var(--mono); color:var(--accent)}
+
+  /* ---------- 15. SEGMENTED FILTER TABS ---------- */
+  .mini-tabs{display:inline-flex; flex-wrap:wrap; border:1px solid var(--rule-2); margin:0 0 11px}
+  .mini-tabs button{border:0; border-left:1px solid var(--rule); background:#fff;
+    padding:7px 13px; font-size:9px; letter-spacing:.1em; color:var(--ink-3); cursor:pointer}
+  .mini-tabs button:first-child{border-left:0}
+  .mini-tabs button:hover{color:var(--ink); background:#fafaf7}
+  .mini-tabs button.active{background:var(--ink); color:#fff}
+
+  /* ---------- 16. INFO SHEET (overlay) ---------- */
+  .overlay{position:fixed; inset:0; z-index:99; background:rgba(21,24,29,.55);
+    display:flex; align-items:flex-start; justify-content:center;
+    padding:22px 14px 46px; overflow-y:auto}
+  .modal{background:#fff; border:1px solid var(--rule-2); width:100%; max-width:820px}
+  .modal-head{display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:10px 16px; border-bottom:1px solid var(--rule-2)}
+  .modal-head h2{margin:0; font-family:var(--mono); font-size:9.5px; font-weight:600;
+    letter-spacing:.14em; text-transform:uppercase}
+  .modal-close{width:24px; height:24px; flex:0 0 24px; border:1px solid var(--rule-2);
+    background:#fff; color:var(--ink-2); cursor:pointer; font-size:11px; line-height:1;
+    display:flex; align-items:center; justify-content:center}
+  .modal-close:hover{background:var(--ink); border-color:var(--ink); color:#fff}
+  .modal-body{padding:15px 16px 20px; counter-reset:msec}
+  .modal-body h3{font-size:9px; font-weight:600; letter-spacing:.13em; color:var(--ink);
+    margin:20px 0 9px; padding-bottom:6px; border-bottom:1px solid var(--rule)}
+  .modal-body h3::before{counter-increment:msec; content:counter(msec,decimal-leading-zero) " · "; color:var(--accent)}
+  .modal-body h3:first-child{margin-top:0}
+  .modal-body p{font-size:12.5px; color:var(--ink-2); margin:0 0 9px}
+  .modal-body p b{color:var(--ink)}
+  .modal-body ol{margin:0 0 4px; padding-left:17px; font-size:12.5px; color:var(--ink-2)}
+  .modal-body ol li{margin-bottom:6px}
+  .modal-body .kv{font-size:12.5px}
+  .modal-body table{margin:4px 0 10px}
+  .modal-body .btn{margin-top:16px; width:auto}
+
+  /* ---------- 17. COLOPHON FOOTER (dark band) ---------- */
+  .foot{background:var(--ink); color:rgba(255,255,255,.74); margin-top:26px}
+  .foot-inner{max-width:1080px; margin:0 auto; padding:26px 18px 20px}
+  .foot-top{display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:26px 22px}
+  .foot-tb{display:flex; gap:12px; align-items:flex-start}
+  .foot-mark{width:9px; height:9px; background:#8fb2e8; flex:0 0 9px; margin-top:5px}
+  .foot-meta{margin:0; display:grid; gap:3px}
+  .foot-meta div{display:flex; gap:8px; align-items:baseline}
+  .foot-meta dt{font-family:var(--mono); font-size:7.5px; letter-spacing:.14em; text-transform:uppercase;
+    color:rgba(255,255,255,.45); min-width:58px}
+  .foot-meta dd{margin:0; font-size:10.5px; color:rgba(255,255,255,.86)}
+  .foot-line{margin:14px 0 0; max-width:38ch; font-size:11.5px; line-height:1.55; color:rgba(255,255,255,.6)}
+  .foot-small{margin:10px 0 0; font-family:var(--mono); font-size:8.5px; letter-spacing:.06em;
+    line-height:1.7; color:rgba(255,255,255,.42)}
+  .foot-col{padding-left:0}
+  .foot-lbl{margin:0 0 9px; font-family:var(--mono); font-size:7.5px; letter-spacing:.14em;
+    text-transform:uppercase; color:rgba(255,255,255,.42)}
+  .foot-col ul{list-style:none; margin:0; padding:0; display:grid; gap:7px}
+  .foot-col li{font-size:11.5px; line-height:1.45; color:rgba(255,255,255,.7)}
+  .foot-col b{font-weight:600; color:#fff; font-size:12px}
+  .foot-col a{color:rgba(255,255,255,.86); text-decoration:none; border-bottom:1px solid rgba(255,255,255,.2)}
+  .foot-col a:hover{color:#fff; border-bottom-color:#8fb2e8}
+  .foot-legal{display:flex; flex-wrap:wrap; gap:6px 18px; align-items:baseline;
+    margin-top:24px; padding-top:12px; border-top:1px solid rgba(255,255,255,.16);
+    font-family:var(--mono); font-size:8px; letter-spacing:.1em; text-transform:uppercase;
+    color:rgba(255,255,255,.42)}
+  .foot-legal-end{margin-left:auto}
+  @media(max-width:860px){
+    .foot-top{grid-template-columns:1fr 1fr; gap:22px 18px}
+    .foot-legal-end{margin-left:0}
+  }
+  @media(max-width:520px){ .foot-top{grid-template-columns:1fr} }
+
+  /* ---------- 18. MODULE CHOOSER ---------- */
+  .modules{display:grid; grid-template-columns:1fr 1fr; gap:0; border:1px solid var(--rule-2);
+    background:#fff; margin-bottom:14px}
+  .modules .mod{border:0; border-left:1px solid var(--rule); background:#fff; cursor:pointer;
+    padding:11px 14px; text-align:left; font-family:var(--sans)}
+  .modules .mod:first-child{border-left:0}
+  .modules .mod b{display:block; font-size:13.5px; font-weight:600; letter-spacing:-.01em; color:var(--ink)}
+  .modules .mod span{display:block; font-family:var(--mono); font-size:8.5px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--ink-3); margin-top:2px}
+  .modules .mod:hover{background:#fafaf7}
+  .modules .mod.active{background:var(--ink)}
+  .modules .mod.active b{color:#fff}
+  .modules .mod.active span{color:rgba(255,255,255,.6)}
+  .modules.admin-on{grid-template-columns:1fr 1fr 1fr}
+
+  /* ---------- 18b. HEADER TOOLS + PROGRAM CARDS ---------- */
+  .tools{display:flex; align-items:center; gap:8px; margin-left:auto}
+  .signin{background:var(--accent); border:1px solid var(--accent); color:#fff; cursor:pointer;
+    padding:6px 12px; font-family:var(--mono); font-size:9px; letter-spacing:.12em; text-transform:uppercase}
+  .signin:hover{background:var(--ink); border-color:var(--ink)}
+  #screen-home{display:flex; flex-direction:column; justify-content:center;
+    min-height:calc(100vh - 340px)}
+  .home-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px}
+  .home-card{display:block; text-align:left; background:#fff; border:1px solid var(--rule);
+    border-left:3px solid var(--accent); padding:20px 18px; cursor:pointer; font-family:var(--sans)}
+  .home-card:hover{background:#fafaf7; border-left-color:var(--ink)}
+  .home-card b{display:block; font-size:1.12rem; font-weight:600; letter-spacing:-.02em; color:var(--ink)}
+  .home-card span{display:block; margin-top:5px; font-size:12.5px; color:var(--ink-3)}
+  .home-card i{display:block; margin-top:12px; font-family:var(--mono); font-size:8.5px;
+    letter-spacing:.12em; text-transform:uppercase; font-style:normal; color:var(--accent)}
+  .backbar{display:flex; align-items:center; gap:12px; margin-bottom:12px}
+  .backarrow{width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center;
+    border:1px solid var(--rule-2); background:#fff; color:var(--ink); cursor:pointer;
+    font-size:15px; line-height:1; padding:0}
+  .backarrow:hover{background:var(--ink); border-color:var(--ink); color:#fff}
+  .backarrow:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  @media(max-width:620px){ .home-grid{grid-template-columns:1fr} }
+
+  /* ---------- 18c. PERIOD CHECK ---------- */
+  .pc-bar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; border:1px solid var(--rule);
+    background:#fff; padding:8px 12px; margin-bottom:12px}
+  .pc-bar label{margin:0; font-size:8.5px}
+  .pc-bar select,.pc-bar input{width:auto; padding:6px 9px; font-size:11px}
+  .pc-bar input.subject{width:150px}
+  .pc-list{max-height:430px; overflow-y:auto; border-top:1px solid var(--rule)}
+  .pc-row{display:flex; align-items:flex-start; gap:10px; padding:7px 2px; border-bottom:1px solid var(--rule); flex-wrap:wrap}
+  .pc-row:last-child{border-bottom:0}
+  .pc-row.school-absent{opacity:.5}
+  .pc-who{flex:1; min-width:0}
+  .pc-who b{display:block; font-size:13px; font-weight:500; color:var(--ink)}
+  .pc-who span{font-family:var(--mono); font-size:10px; letter-spacing:.04em; color:var(--ink-3)}
+  .pc-reason{margin-top:5px}
+  .pc-reason select{width:auto; min-width:170px; max-width:100%; padding:4px 7px; font-size:10.5px;
+    border-color:var(--amber); color:var(--amber)}
+  .reason-tag{display:inline-block; border:1px solid var(--amber); color:var(--amber);
+    background:var(--amber-wash); font-family:var(--mono); font-size:8px; letter-spacing:.08em;
+    text-transform:uppercase; padding:1px 5px; margin-left:4px}
+  .reason-tag.bunk{border-color:var(--signal); color:var(--signal); background:var(--signal-wash)}
+
+  /* ---------- 18d. FIRST-TIME GUIDE ---------- */
+  .tour-layer{position:fixed; inset:0; z-index:200; pointer-events:none}
+  .tour-spot{position:absolute; border:2px solid var(--accent); border-radius:2px;
+    box-shadow:0 0 0 9999px rgba(21,24,29,.42); transition:all .18s cubic-bezier(.2,.7,0,1)}
+  .tour-card{position:absolute; pointer-events:auto; background:#fff; border:1px solid var(--rule-2);
+    border-top:3px solid var(--accent); max-width:330px; width:calc(100% - 28px);
+    padding:14px 15px; box-shadow:0 14px 40px rgba(21,24,29,.22)}
+  .tour-step{font-family:var(--mono); font-size:8.5px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--accent)}
+  .tour-card h3{margin:6px 0 5px; font-size:15px; font-weight:600; letter-spacing:-.02em; color:var(--ink)}
+  .tour-card p{margin:0; font-size:12.5px; line-height:1.5; color:var(--ink-2)}
+  .tour-actions{display:flex; align-items:center; gap:8px; margin-top:12px}
+  .tour-actions .btn{width:auto; padding:8px 14px; font-size:9px}
+  .tour-skip{margin-left:auto; border:0; background:none; cursor:pointer; color:var(--ink-3);
+    font-family:var(--mono); font-size:8.5px; letter-spacing:.1em; text-transform:uppercase;
+    text-decoration:underline; padding:4px}
+  .tour-skip:hover{color:var(--ink)}
+  @media(max-width:640px){ .tour-card{left:14px !important; right:14px; top:auto !important; bottom:16px !important} }
+
+  /* ---------- 19. ATTENDANCE ROLL ---------- */
+  .att-list{max-height:430px; overflow-y:auto; border-top:1px solid var(--rule)}
+  .att-row{display:flex; align-items:center; gap:10px; padding:6px 2px; border-bottom:1px solid var(--rule)}
+  .att-row:last-child{border-bottom:0}
+  .att-who{flex:1; min-width:0}
+  .att-who b{display:block; font-size:13px; font-weight:500; color:var(--ink);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .att-who span{font-family:var(--mono); font-size:10px; letter-spacing:.04em; color:var(--ink-3)}
+  .toggle{display:inline-flex; border:1px solid var(--rule-2); flex:0 0 auto}
+  .toggle button{border:0; border-left:1px solid var(--rule); background:#fff; color:var(--ink-3);
+    font-family:var(--mono); font-size:9px; letter-spacing:.1em; text-transform:uppercase;
+    padding:7px 11px; cursor:pointer}
+  .toggle button:first-child{border-left:0}
+  .toggle button.on[data-p="1"]{background:var(--green); color:#fff}
+  .toggle button.on[data-p="0"]{background:var(--signal); color:#fff}
+  .att-count{font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--ink-2); margin-left:4px; align-self:center}
+  .att-count b{color:var(--ink)}
+
+  /* ---------- 20. PROGRESS BAR ---------- */
+  .progress{margin:14px 0 0}
+  .progress-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px;
+    font-family:var(--mono); font-size:8.5px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ink-3); margin-bottom:5px}
+  .progress-head b{font-size:10.5px; letter-spacing:.06em; color:var(--ink-2); text-transform:none}
+  .progress-track{height:10px; border:1px solid var(--rule-2); background:#fff}
+  .progress-track i{display:block; height:100%; width:0; background:var(--accent);
+    transition:width .35s cubic-bezier(.2,.7,0,1)}
+  .progress.done .progress-track i{background:var(--green)}
+
+  /* ---------- 18. PRINT ---------- */
   @media print{
-    .btn,.mini-tabs,footer .noprint,header .session{display:none}
+    header.sheet{position:static; backdrop-filter:none}
+    .btn,.signout,.infobtn,.mini-tabs,.quick-chips{display:none !important}
+    .overlay{display:none !important}
     body{background:#fff}
-    .card{box-shadow:none; break-inside:avoid}
-    header.hero{background:var(--brand) !important; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+    .panel{break-inside:avoid}
+    .foot{background:#fff; color:#111}
+    .foot-meta dd,.foot-col li,.foot-col a,.foot-line{color:#111}
   }
 </style>
 </head>
 <body>
 
-<header class="hero">
-  <h1>🎒 School Bag Weight Checker</h1>
-  <div class="sub">Weigh-in your bag · instant OK / HEAVY verdict · teachers see class tallies and repeat offenders.</div>
-  <span class="rule">Safe limit: class-wise range — Policy on School Bag 2020, Ministry of Education (NCERT)</span>
-  <div class="session hidden" id="sessionBar">
-    <span id="sessionWho"></span>
-    <button id="btnLogout">Log out</button>
+<header class="sheet">
+  <div class="inner">
+    <div class="strip">
+      <span>School register · DRG 01</span>
+      <span>KB DAV-7 · Sector 7-B, Chandigarh</span>
+      <span>Sheet 01 · Rev 2026</span>
+    </div>
+    <div class="mast">
+      <span class="mark" aria-hidden="true"></span>
+      <h1>School Register</h1>
+      <div class="tools">
+        <button class="infobtn" id="btnInfo" type="button" title="Logins &amp; rules" aria-label="Information: teacher logins and rules">i</button>
+        <button class="infobtn" id="btnTour" type="button" title="Show the guide again" aria-label="Show the guide again">?</button>
+        <button class="signin" id="btnLogin" type="button">Log in</button>
+        <div class="account hidden" id="sessionBar">
+          <div class="who-wrap">
+            <span class="who-line1" id="whoName"></span>
+            <span class="who-line2" id="whoMeta"></span>
+          </div>
+          <div class="avatar" id="avatar" title="">–</div>
+          <button class="signout" id="btnLogout">Log out</button>
+        </div>
+      </div>
+    </div>
   </div>
 </header>
 
 <main>
 
-  <!-- ============ SCREEN 1: LOGIN ============ -->
-  <section id="screen-login">
-    <div class="card">
-      <h2 class="section-title">Welcome! Let's check your bag 🎒</h2>
-      <p class="muted" style="margin-top:0">Enter your admission number (e.g. <b>10001</b>). It appears on your ID card/school diary.</p>
-      <label for="inpAdm">Admission number</label>
-      <input id="inpAdm" type="text" inputmode="numeric" placeholder="e.g. 10001" autocomplete="off" />
-      <button class="btn" id="btnLogin">Continue</button>
-      <div class="err" id="loginErr" role="alert"></div>
-      <p class="cite">Are you a teacher? Enter the admin code in the same box.</p>
+  <div class="backbar hidden" id="backBar">
+    <button class="backarrow" id="btnHome" type="button" aria-label="Back" title="Back">
+      <span aria-hidden="true">←</span>
+    </button>
+  </div>
+
+  <!-- ============ HOME · PICK A PROGRAM ============ -->
+  <section id="screen-home">
+    <div class="home-grid">
+      <button class="home-card" type="button" data-view="bags">
+        <b>Bag weight checker</b>
+        <span>Weigh a student's bag against the class limit.</span>
+        <i>Open program →</i>
+      </button>
+      <button class="home-card" type="button" data-view="attendance">
+        <b>Attendance</b>
+        <span>Morning roll call, and period checks for any teacher.</span>
+        <i>Open program →</i>
+      </button>
+      <button class="home-card hidden" type="button" data-view="admin" id="homeAdmin">
+        <b>Admin</b>
+        <span>Add students and teachers, see alerts for the whole school.</span>
+        <i>Open program →</i>
+      </button>
     </div>
   </section>
 
-  <!-- ============ SCREEN 2: STUDENT CHECK ============ -->
-  <section id="screen-check" class="hidden">
-    <div class="card">
-      <div class="student-banner">
-        <div>
-          <div class="who" id="stuName">–</div>
-          <div class="meta" id="stuMeta">–</div>
-        </div>
-        <button class="btn ghost small" id="btnNotMe">Not me</button>
+  <!-- ============ SCREEN A · TEACHER LOGIN ============ -->
+  <section id="screen-login" class="hidden">
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Teacher login</h2>
+        <p class="panel-note">Station locked until a teacher signs in</p>
       </div>
-      <div class="grid2">
-        <div>
-          <label for="inpBag">Bag weight (kg)</label>
-          <input id="inpBag" type="number" inputmode="decimal" min="0" max="50" step="0.1" placeholder="e.g. 4.2" />
+      <div class="panel-body">
+        <div class="field-row">
+          <div>
+            <label for="inpTeacherId">Teacher ID</label>
+            <input id="inpTeacherId" type="text" placeholder="T01" autocomplete="off" />
+          </div>
+          <div>
+            <label for="inpTeacherPw">Password</label>
+            <input id="inpTeacherPw" type="password" placeholder="Password" autocomplete="off" />
+          </div>
         </div>
-        <div>
-          <label>Allowed for your class</label>
-          <input id="inpLimit" type="text" readonly style="background:#eef1f5" />
+        <div class="actions">
+          <button class="btn" id="btnTeacherLogin">Log in</button>
         </div>
-      </div>
-      <button class="btn" id="btnCheck">Check my bag</button>
-      <div class="err" id="checkErr" role="alert"></div>
-      <div class="verdict" id="verdict" aria-live="polite">
-        <h2 id="vTitle"></h2>
-        <div class="detail" id="vDetail"></div>
-        <div class="figures">
-          <div><span>Bag weight</span><b id="vBag">–</b></div>
-          <div><span>Allowed limit</span><b id="vLimit">–</b></div>
-          <div><span>Bag is this much of the limit</span><b id="vPct">–</b></div>
-          <div><span>Over limit by</span><b id="vOver">–</b></div>
+        <button class="btn ghost google" id="btnGoogle" type="button">
+          <span class="gmark" aria-hidden="true">G</span> Continue with school Google account
+        </button>
+        <p class="note" id="googleNote">Log in with your teacher ID — for example T01. Google sign-in is not connected yet.</p>
+        <div class="actions">
+          <button class="btn ghost small" id="btnReset">↺ Reset demo data</button>
         </div>
-        <ul class="tips" id="vTips"></ul>
+        <div class="err" id="loginErr" role="alert"></div>
       </div>
     </div>
-    <div class="card hidden" id="myToday"></div>
-    <div class="card">
-      <h2 class="section-title">Your last 7 days</h2>
-      <div id="myHistory"><div class="empty">No history yet.</div></div>
-      <p class="cite">Every check is saved as a record: date · bag weight · limit · status — the same way attendance is saved.</p>
-    </div>
+
   </section>
 
-  <!-- ============ SCREEN 3: ADMIN ============ -->
-  <section id="screen-admin" class="hidden">
-    <div class="adminbar">
-      <label style="margin:0">Class:</label>
-      <select id="admClass">
-        <option value="ALL">All classes</option>
-        <option value="I">Class I</option><option value="II">Class II</option>
-        <option value="III">Class III</option><option value="IV">Class IV</option>
-        <option value="V">Class V</option>
-        <option value="VI">Class VI</option><option value="VII">Class VII</option>
-        <option value="VIII">Class VIII</option><option value="IX">Class IX</option>
-        <option value="X" selected>Class X</option>
-        <option value="XI">Class XI</option><option value="XII">Class XII</option>
-      </select>
-      <span class="muted" id="admDate"></span>
+  <!-- ============ SCREEN D · ATTENDANCE ============ -->
+  <section id="screen-attendance" class="hidden">
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Morning roll call</h2>
+        <p class="panel-note">Class teacher · who is in school today</p>
+      </div>
+      <div class="panel-body">
+        <div class="toolbar">
+          <label for="attClass">Class</label>
+          <select id="attClass"></select>
+          <span class="stamp" id="attStamp"></span>
+          <div class="spacer"></div>
+          <button class="btn ghost small" id="btnAllPresent">Mark all present</button>
+        </div>
+        <div id="attList" class="att-list"></div>
+        <div class="actions">
+          <button class="btn" id="btnSaveAtt">Save attendance</button>
+          <span class="att-count" id="attCount"></span>
+        </div>
+        <div class="err" id="attErr" role="alert"></div>
+        <p class="note">Roll call decides who is expected at the scale: bag-check progress only counts students marked present here.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Period check</h2>
+        <p class="panel-note">Any subject teacher · who is missing from this room</p>
+      </div>
+      <div class="panel-body">
+        <div class="pc-bar">
+          <label for="pcClass">Class</label>
+          <select id="pcClass"></select>
+          <label for="pcPeriod">Period</label>
+          <select id="pcPeriod"></select>
+          <label for="pcSubject">Subject</label>
+          <input class="subject" id="pcSubject" type="text" placeholder="e.g. Mathematics" autocomplete="off" />
+        </div>
+        <div id="pcList" class="pc-list"></div>
+        <div class="actions">
+          <button class="btn" id="btnSavePc" type="button">Save period check</button>
+          <span class="att-count" id="pcCount"></span>
+        </div>
+        <div class="err" id="pcErr" role="alert"></div>
+        <p class="note">Only children marked present in the morning roll call are listed. Mark who is actually in this room; for anyone missing, pick a reason so the class teacher can follow up.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Period checks today</h2>
+        <p class="panel-note">Missing children and the reason given</p>
+      </div>
+      <div class="panel-body">
+        <div id="pcLog" class="table-wrap"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Class presence today</h2>
+        <p class="panel-note">Every class at a glance</p>
+      </div>
+      <div class="panel-body">
+        <div id="attSummary" class="table-wrap"></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ============ SCREEN C · KIOSK / WEIGH-IN ============ -->
+  <section id="screen-kiosk" class="hidden">
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Bag weigh-in</h2>
+        <p class="panel-note" id="kioskScope"></p>
+      </div>
+      <div class="panel-body">
+        <div class="field-row">
+          <div>
+            <label for="inpAdm">Admission number</label>
+            <input id="inpAdm" type="text" inputmode="numeric" placeholder="e.g. 10001" autocomplete="off" />
+          </div>
+          <div>
+            <label for="inpBag">Bag weight (kg)</label>
+            <input id="inpBag" type="number" inputmode="decimal" min="0" max="50" step="0.1" placeholder="e.g. 4.2" />
+          </div>
+        </div>
+        <div class="quick-chips" id="admChips"></div>
+
+        <div id="stuPreview" class="student-banner hidden" style="margin-top:12px">
+          <div>
+            <div class="who" id="stuName">–</div>
+            <div class="meta" id="stuMeta">–</div>
+          </div>
+          <div style="margin-left:auto"><span id="stuLimit" class="meta"></span></div>
+        </div>
+
+        <div class="progress" id="weighProgress">
+          <div class="progress-head"><span>Present students weighed</span><b id="progText">–</b></div>
+          <div class="progress-track"><i id="progFill"></i></div>
+        </div>
+
+        <div class="actions"><button class="btn" id="btnCheck">Save bag weight</button></div>
+        <div class="err" id="checkErr" role="alert"></div>
+
+        <div class="verdict" id="verdict" aria-live="polite">
+          <h2 id="vTitle"></h2>
+          <div class="detail" id="vDetail"></div>
+
+          <div class="gauge" aria-hidden="true">
+            <div class="gauge-track">
+              <div class="gauge-zone"></div>
+              <div class="gauge-fill" id="gaugeFill"></div>
+              <div class="gauge-limit">Limit</div>
+            </div>
+            <div class="gauge-scale"><span>0%</span><span>50%</span><span>100%</span><span>130%</span></div>
+          </div>
+
+          <dl class="figures">
+            <div><dt>Bag weight</dt><dd id="vBag">–</dd></div>
+            <div><dt>Allowed limit</dt><dd id="vLimit">–</dd></div>
+            <div><dt>Share of limit</dt><dd id="vPct">–</dd></div>
+            <div><dt>Over limit by</dt><dd id="vOver">–</dd></div>
+          </dl>
+          <ul class="tips" id="vTips"></ul>
+        </div>
+        <p class="note">The next student can simply enter their admission number — the form clears itself after each save.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Today's line-up</h2>
+        <p class="panel-note">Waiting → weighed, in roll order</p>
+      </div>
+      <div class="panel-body">
+        <div id="kioskQueue" class="table-wrap cap"></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ============ SCREEN B · TEACHER DASHBOARD ============ -->
+  <section id="screen-teacher" class="hidden">
+
+    <div class="toolbar">
+      <label for="admClass">Class</label>
+      <select id="admClass"></select>
+      <span class="stamp" id="admDate"></span>
       <div class="spacer"></div>
-      <button class="btn ghost small" id="btnCsv">⬇ Export today's CSV</button>
-      <button class="btn ghost small" id="btnCsvAll">⬇ Export history CSV</button>
-      <button class="btn danger small" id="btnReset">Reset demo data</button>
+      <button class="btn ghost small" id="btnCsv">Today's CSV</button>
+      <button class="btn ghost small" id="btnCsvAll">History CSV</button>
     </div>
 
-    <div class="kpis">
-      <div class="kpi"><b id="kPresent">–</b><span>Present today</span></div>
-      <div class="kpi"><b id="kWeighed">–</b><span>Bag weighed</span></div>
-      <div class="kpi"><b id="kMissing">–</b><span>Not weighed yet</span></div>
-      <div class="kpi"><b id="kOver">–</b><span>Over limit today</span></div>
-      <div class="kpi alert"><b id="kAlerts">–</b><span>Repeat offenders (alerts)</span></div>
+    <div class="readouts">
+      <div class="readout hl"><span>Present today</span><b id="kPresent">–</b></div>
+      <div class="readout"><span>Bag weighed</span><b id="kWeighed">–</b></div>
+      <div class="readout"><span>Not weighed</span><b id="kMissing">–</b></div>
+      <div class="readout alert"><span>Over limit</span><b id="kOver">–</b></div>
     </div>
 
-    <div class="alert-box" id="alertBox">
-      <h3>🚨 Repeat heavy-bag alerts</h3>
-      <div class="sub" id="alertRuleText"></div>
-      <ul id="alertList"></ul>
-    </div>
-
-    <div class="missing-box" id="missingBox">
-      <h3 id="missingTitle">Bags not weighed yet</h3>
-      <ul id="missingList"></ul>
-    </div>
-
-    <div class="card">
-      <h2 class="section-title">Class summary — acceptance</h2>
-      <div id="classSummary"></div>
-      <p class="cite">"Acceptance" = of the bags weighed today, the share that were within the limit. Demo attendance: 10% of seniors absent, 5% of juniors — replace with the real attendance app later.</p>
-    </div>
-
-    <div class="card">
-      <h2 class="section-title">Students</h2>
-      <div class="mini-tabs">
-        <button class="active" data-filter="all">All present</button>
-        <button data-filter="missing">Not weighed</button>
-        <button data-filter="over">Over limit</button>
-        <button data-filter="alerts">Alerts</button>
+    <div class="panel flag">
+      <div class="panel-head"><h2 class="panel-title">Repeat heavy-bag alerts</h2></div>
+      <div class="panel-body alert-box">
+        <div class="note" id="alertRuleText" style="margin:0 0 8px"></div>
+        <ul id="alertList"></ul>
       </div>
-      <div id="studentTable"></div>
-      <p class="cite">Last 6 days column: 🟩 OK · 🟨 close · 🟥 over · ⬜ no record. Click a name (admin only) — not available in this demo build.</p>
+    </div>
+
+    <div class="panel pending" id="missingBox">
+      <div class="panel-head"><h2 class="panel-title" id="missingTitle">Bags not weighed yet</h2></div>
+      <div class="panel-body missing-box">
+        <ul id="missingList"></ul>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Class summary — acceptance</h2>
+        <p class="panel-note">Share of weighed bags that were within the limit</p>
+      </div>
+      <div class="panel-body">
+        <div id="classSummary" class="table-wrap"></div>
+        <p class="note">Demo attendance: 10% seniors absent, 5% juniors.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Students</h2>
+        <p class="panel-note">Last 6 days shown as tolerance marks</p>
+      </div>
+      <div class="panel-body">
+        <div class="mini-tabs">
+          <button class="active" data-filter="all">All students</button>
+          <button data-filter="missing">Not weighed</button>
+          <button data-filter="over">Over limit</button>
+          <button data-filter="alerts">Alerts</button>
+        </div>
+        <div id="studentTable" class="table-wrap"></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ============ ADMIN SCREEN ============ -->
+  <section id="screen-admin" class="hidden">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Add a student</h2>
+        <p class="panel-note">Admin only · admission number must be unique</p>
+      </div>
+      <div class="panel-body">
+        <div class="field-row">
+          <div><label for="nsName">Student name</label><input id="nsName" type="text" placeholder="e.g. Aarav Sharma" autocomplete="off" /></div>
+          <div><label for="nsAdm">Admission number</label><input id="nsAdm" type="text" inputmode="numeric" placeholder="e.g. 10201" autocomplete="off" /></div>
+        </div>
+        <div class="field-row" style="margin-top:12px">
+          <div><label for="nsSec">Class</label><select id="nsSec"></select></div>
+          <div><label for="nsRoll">Roll number</label><input id="nsRoll" type="text" inputmode="numeric" placeholder="e.g. 21" autocomplete="off" /></div>
+        </div>
+        <div class="actions"><button class="btn" id="btnAddStudent">Add student</button></div>
+        <div class="err" id="nsErr" role="alert"></div>
+
+        <div class="field-row" style="margin-top:16px">
+          <div><label for="rmAdm">Remove a student — admission number</label><input id="rmAdm" type="text" inputmode="numeric" placeholder="e.g. 10201" autocomplete="off" /></div>
+          <div style="align-self:end"><button class="btn ghost small" id="btnRemoveStudent">Remove student</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Add a teacher</h2>
+        <p class="panel-note">Admin only · teacher ID must be unique</p>
+      </div>
+      <div class="panel-body">
+        <div class="field-row">
+          <div><label for="ntName">Teacher name</label><input id="ntName" type="text" placeholder="e.g. Miss Kavita" autocomplete="off" /></div>
+          <div><label for="ntId">Teacher ID</label><input id="ntId" type="text" placeholder="T09" autocomplete="off" /></div>
+        </div>
+        <div class="field-row" style="margin-top:12px">
+          <div><label for="ntPw">Password</label><input id="ntPw" type="text" placeholder="e.g. kavita123" autocomplete="off" /></div>
+          <div><label for="ntSec">Class they handle</label><select id="ntSec"></select></div>
+        </div>
+        <div class="actions"><button class="btn" id="btnAddTeacher">Add teacher</button></div>
+        <div class="err" id="ntErr" role="alert"></div>
+
+        <div class="field-row" style="margin-top:16px">
+          <div><label for="rmTeacher">Remove a teacher — teacher ID</label><input id="rmTeacher" type="text" placeholder="T09" autocomplete="off" /></div>
+          <div style="align-self:end"><button class="btn ghost small" id="btnRemoveTeacher">Remove teacher</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel flag">
+      <div class="panel-head">
+        <h2 class="panel-title">Repeat heavy bags — whole school</h2>
+        <p class="panel-note">Same rule as the teacher view, all sections</p>
+      </div>
+      <div class="panel-body alert-box">
+        <div class="note" id="adminAlertRule" style="margin:0 0 8px"></div>
+        <ul id="adminAlertList"></ul>
+      </div>
+    </div>
+
+    <div class="panel pending">
+      <div class="panel-head">
+        <h2 class="panel-title">Not weighed yet — today</h2>
+        <p class="panel-note">Present students with no bag check</p>
+      </div>
+      <div class="panel-body missing-box">
+        <ul id="adminMissingList"></ul>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">All classes — today</h2>
+        <p class="panel-note">Admin sees every section at once</p>
+      </div>
+      <div class="panel-body">
+        <div id="adminTable" class="table-wrap"></div>
+        <p class="note">Class teachers see their own class plus the kiosk for their students.</p>
+      </div>
     </div>
   </section>
 
-  <!-- ============ POLICY ============ -->
-  <section id="panel-policy" class="card">
-    <h2 class="section-title">📘 The rule this app uses</h2>
-    <p class="muted" style="margin-top:0">
-      India's <b>Policy on School Bag 2020</b> (Dept. of School Education &amp; Literacy, Ministry of Education, with NCERT)
-      says a school bag should not exceed <b>10% of the student's body weight</b>, and gives class-wise weight ranges that
-      schools follow. CBSE schools and state governments implement this policy.
-    </p>
-    <table aria-label="Recommended bag weight by class">
-      <thead><tr><th>Class</th><th>Policy bag weight range</th><th>App's limit (upper end)</th></tr></thead>
-      <tbody id="policyTable"></tbody>
-    </table>
-    <div class="policy-note">
-      <b>Why the class table and not 10% of each child?</b> The school's database has admission number, name, class and
-      roll number — <b>not body weight</b>. So the app uses the policy's class-wise limit (upper end of the official range).
-      When body-weight data becomes available, limit = 10% of the child's own weight — a planned upgrade.
-    </div>
-    <p class="cite">Source: Policy on School Bag 2020, Department of School Education &amp; Literacy, Ministry of Education, Government of India (NCERT).</p>
-  </section>
-
-  <!-- ============ ABOUT THE DATA ============ -->
-  <section class="card">
-    <h2 class="section-title">📚 About the data (for teachers)</h2>
-    <p class="muted" style="margin-top:0">Tables share one key — the <b>admission number</b>:</p>
-    <table>
-      <thead><tr><th>Table</th><th>Columns</th><th>Who fills it</th></tr></thead>
-      <tbody>
-        <tr><td>Students</td><td>adm no · name · class · roll no</td><td>School (sample of <span id="sampleCount">50</span> now)</td></tr>
-        <tr><td>Attendance</td><td>adm no · date · present?</td><td>Teachers' separate app (demo data now)</td></tr>
-        <tr><td>Bag checks (daily log)</td><td>adm no · date · bag kg · limit kg · % of limit · status</td><td><b>This app</b></td></tr>
-      </tbody>
-    </table>
-    <p class="muted">
-      Every weigh-in is stored as a dated record — so the app can both show <b>today's tally</b>
-      (present minus weighed) and <b>history</b> ("over the limit on 4 of the last 5 days").
-    </p>
-    <div class="policy-note" style="margin-top:10px">
-      <b>Notification chain (planned):</b> when a student crosses the alert rule, the teacher sees it here on the dashboard.
-      Later versions forward it automatically — in-app teacher notification → SMS → optional automated call — using the same record.
-      The channel is swappable; the detection rule is what the app owns.
-    </div>
-  </section>
 </main>
 
-<footer>
-  <div id="tagline">School Bag Weight Checker · School project</div>
-  <div class="noprint" style="margin-top:4px">Demo data is stored on this device only (localStorage). No internet needed. Sample student list is fictional.</div>
+<footer class="foot">
+  <div class="foot-inner">
+
+    <div class="foot-top">
+      <div class="foot-brand">
+        <div class="foot-tb">
+          <div class="foot-mark" aria-hidden="true"></div>
+          <dl class="foot-meta">
+            <div><dt>Issued by</dt><dd>Kailash Bahl DAV Sr. Sec. Public School</dd></div>
+            <div><dt>Datum</dt><dd>Sector 7-B, Chandigarh · 2026</dd></div>
+            <div><dt>Sheet</dt><dd>01 · Rev 2026</dd></div>
+          </dl>
+        </div>
+        <p class="foot-line">One register for bag weights and attendance — built to be used every morning by the teachers who keep it.</p>
+        <p class="foot-small">Rule applied: Policy on School Bag 2020 · Ministry of Education / NCERT</p>
+      </div>
+
+      <nav class="foot-col" aria-label="Programs">
+        <p class="foot-lbl">Programs</p>
+        <ul>
+          <li><a href="#" class="foot-link" data-view="bags">Bag weight checker</a></li>
+          <li><a href="#" class="foot-link" data-view="attendance">Attendance</a></li>
+          <li><a href="#" id="footInfoLink">Logins &amp; rules</a></li>
+        </ul>
+      </nav>
+
+      <div class="foot-col">
+        <p class="foot-lbl">Direct</p>
+        <ul>
+          <li><a href="tel:+911722791496">0172-2791496</a></li>
+          <li><a href="tel:+911722792433">0172-2792433</a></li>
+          <li><a href="/cdn-cgi/l/email-protection#9ef5fcfaffe8a9def9f3fff7f2b0fdf1f3"><span class="__cf_email__" data-cfemail="1b70797f7a6d2c5b7c767a727735787476">[email&#160;protected]</span></a></li>
+          <li><a href="https://kbdav.org/" target="_blank" rel="noopener">kbdav.org</a></li>
+        </ul>
+      </div>
+
+      <div class="foot-col">
+        <p class="foot-lbl">School office</p>
+        <ul>
+          <li><b>KB DAV-7</b></li>
+          <li><span>Sector 7-B<br />Chandigarh 160019, India</span></li>
+          <li><span>Teacher logins: T01 · ADM</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="foot-legal">
+      <span>© 2026 KB DAV-7 · Sector 7-B, Chandigarh</span>
+      <span>Prototype · sample data · saved in this browser (no shared database yet)</span>
+      <span class="foot-legal-end">Sheet 01 · Rev 2026</span>
+    </div>
+
+  </div>
 </footer>
 
-<script>
+<!-- ============ FIRST-TIME GUIDE ============ -->
+<div class="tour-layer hidden" id="tourLayer">
+  <div class="tour-spot" id="tourSpot"></div>
+  <div class="tour-card" id="tourCard">
+    <div class="tour-step" id="tourStep">Step 1 of 4</div>
+    <h3 id="tourTitle"></h3>
+    <p id="tourText"></p>
+    <div class="tour-actions">
+      <button class="btn ghost small" id="tourBack" type="button">Back</button>
+      <button class="btn small" id="tourNext" type="button">Next</button>
+      <button class="tour-skip" id="tourSkip" type="button">Skip guide</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ INFO SHEET (opened by the "i" button) ============ -->
+<div class="overlay hidden" id="infoOverlay" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="infoTitle">Logins, programs &amp; rules</h2>
+      <button class="modal-close" id="btnInfoClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <h3>Teacher login details (demo)</h3>
+      <div id="infoAccounts" class="table-wrap"></div>
+      <p class="note">11 accounts · 10 sections · 200 sample students, admission numbers 10001–10200.
+      Teachers log in with the ID on the demo list (<b>T01</b>, <b>T02</b> … <b>ADM</b>) and their password. Google sign-in is planned but not connected yet — that needs the school's Google Workspace admin.</p>
+      <p class="note">"Continue with school Google account" is the plan for later: the school's Google Workspace admin has to allow this site first. Until then, email + password is the way in.</p>
+
+      <h3>Two programs, one student list</h3>
+      <ol>
+        <li><b>Bag weight checker</b> — the weighing station: students give admission numbers, the bag weight is saved against the class limit.</li>
+        <li><b>Attendance</b> — two parts: the <b>morning roll call</b> (who is in school today) and <b>period checks</b> (any subject teacher, any period, who is missing from that room and why).</li>
+      </ol>
+      <p class="note">Both programs read the same student list and join on the <b>admission number</b>. Bag-check progress counts only students marked present in the morning roll call — 13 present and 13 weighed shows 0 left, not 7.</p>
+
+      <h3>Finding a child who went missing mid-day</h3>
+      <ol>
+        <li>In the morning the class teacher marks the roll: 13 of 20 are in school.</li>
+        <li>In Mathematics the teacher opens <b>Period check</b>, picks the class, period and subject, and sees only those 13 children.</li>
+        <li>Anyone not in the room is marked <b>Missing</b> and a short reason is picked: bunking, extra class with another teacher, washroom, sick room, office work, or not known.</li>
+        <li>The check is saved with the teacher's name and time, so the class teacher and admin can see who left, when, and why.</li>
+      </ol>
+
+      <h3>How a bag is weighed</h3>
+      <ol>
+        <li>The <b>teacher logs in</b> with an ID and password. Nothing can be weighed before that.</li>
+        <li>The student types only their <b>admission number</b> — students have no login of their own.</li>
+        <li>A class teacher's station accepts <b>only her own class</b>. Any other admission number is shown as <b>invalid for this station</b>. Admin and games coaches accept all sections.</li>
+        <li>The bag is put on the scale, the weight is typed in <b>kg</b>, and the site shows the verdict.</li>
+        <li>Each day is saved once per student. Weighing again on the same day <b>replaces</b> that day's entry.</li>
+      </ol>
+
+      <h3>The weight limit rule</h3>
+      <p class="kv">Source: <b>Policy on School Bag 2020</b> (Ministry of Education / NCERT) — a bag should not exceed <b>10% of the child's body weight</b>. This site uses the policy's published class-wise weight ranges as a fixed limit, so no body-weight column is needed.</p>
+      <div class="table-wrap">
+        <table><thead><tr><th>Class</th><th>Policy range</th><th>Limit used here</th></tr></thead><tbody id="infoLimits"></tbody></table>
+      </div>
+      <p class="kv"><b>Verdict:</b> <span class="pill over">Over</span> bag is more than the limit · <span class="pill near">Close</span> 85% of the limit or more · <span class="pill safe">OK</span> below 85%.</p>
+
+      <h3>Repeated heavy-bag alert</h3>
+      <p class="kv" id="infoAlertRule"></p>
+      <p class="kv">The dashboard flags the student and shows the last few days at a glance. How the alert should actually reach a parent is still to be decided with the class teacher.</p>
+
+      <h3>Admin rights</h3>
+      <p class="kv">The <b>admin</b> login (ADM) is the only account that can add a student, add a teacher, remove either one, and see repeat heavy-bag alerts for the whole school. Teachers only read their own class.</p>
+
+      <h3>Where the data lives</h3>
+      <p class="kv">Everything is saved in this browser on this device only (<b>localStorage</b>), as three linked stores:</p>
+      <ul class="kv" style="margin:0 0 9px; padding-left:18px">
+        <li><b>students</b> — admission no, name, class, section, roll</li>
+        <li><b>attendance</b> — admission no + date + present/absent + who marked it, and period checks with the missing child's reason</li>
+        <li><b>bag checks</b> — admission no + date + bag kg + limit + verdict</li>
+      </ul>
+      <p class="kv">The admission number is the common key in all three. Data survives reload and log-out, and is wiped by "Reset demo data" or by clearing browsing data. Nothing is sent to a server, and all student data is fictional.</p>
+
+      <button class="btn ghost small" id="btnInfoClose2" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+
 /* =====================================================================
-   SCHOOL BAG WEIGHT CHECKER — v3
+   SCHOOL BAG WEIGHT CHECKER — v4 (teacher-first kiosk model)
    Sections:
-     0. Policy limits + config
-     1. Sample data (50 students, 6-day bag history) + storage
-     2. Verdict engine
-     3. Alerts engine (repeat heavy bags)
-     4. Login
-     5. Student screen (+ own history)
-     6. Admin dashboard (tally, alerts, history column)
-     7. CSV exports (today + history), reset, init
+     0. Config (limits, alert rule)
+     1. Sample data: 8 sections × 20 students = 160, + 10th class 200 total
+        → actually: 10 sections of 20 = 200 students; teachers & admin
+     2. Storage + verdict engine + alert engine
+     3. Auth: teacher / admin login, student code resolution
+     4. Kiosk (student check) + teacher dashboard + admin screen
+     5. CSV, reset, init
    ===================================================================== */
 
 /* ---------- 0. CONFIG ---------- */
@@ -304,133 +979,218 @@ var POLICY_LIMITS = {
   "IX": {min:2.5,  max:4.5}, "X":  {min:2.5,  max:4.5},
   "XI": {min:3.5,  max:5.0}, "XII":{min:3.5,  max:5.0}
 };
-var ADMIN_KEY = "bagChecks.adminKey.v1";
-var ADMIN_CODE = "ADMIN2026";
-var STUDENTS_KEY = "bagChecks.students.v1";
-var CHECKS_KEY = "bagChecks.checks.v1";
-var SESSION_KEY = "bagChecks.session.v1";
-var SEEDED_KEY = "bagChecks.seeded.v1";
+var ADMIN_KEY = "bagChecks.adminKey.v1";     // admin password override key
+var STORAGE = {
+  students: "bagChecks.students.v2",
+  teachers: "bagChecks.teachers.v2",
+  checks:   "bagChecks.checks.v2",
+  attendance: "bagChecks.attendance.v2",
+  session:  "bagChecks.session.v2",
+  seeded:   "bagChecks.seeded.v2",
+  seededAtt:"bagChecks.seededAtt.v2",
+  tour:     "bagChecks.tour.v1"
+};
+var ALERT_WINDOW_DAYS = 5;   // look at last 5 school days...
+var ALERT_MIN_OVER = 3;      // ...flag if over the limit on at least 3
 
-/* Alert rule (easily changeable — this is the "certain kind of notification" trigger) */
-var ALERT_WINDOW_DAYS = 5;     // look at the last 5 school days...
-var ALERT_MIN_OVER = 3;        // ...and flag if the bag was over on at least 3 of them
+/* Demo teacher passwords — change/remove before real use. */
+var SCHOOL_NAME = "Kailash Bahl DAV Senior Secondary Public School";
+var SCHOOL_SHORT = "KB DAV-7, Sector 7-B, Chandigarh";
 
-/* ---------- 1. SAMPLE DATA + STORAGE ---------- */
+var TEACHERS = [
+  {id:"T01", name:"Miss Kiran",  pw:"kiran123",  role:"class", cls:"VIS1"},
+  {id:"T02", name:"Mr. Sharma",  pw:"sharma123", role:"class", cls:"VIIS1"},
+  {id:"T03", name:"Miss Ritu",   pw:"ritu123",   role:"class", cls:"VIIIS1"},
+  {id:"T04", name:"Mr. Verma",   pw:"verma123",  role:"class", cls:"IXS1"},
+  {id:"T05", name:"Miss Neha",   pw:"neha123",   role:"class", cls:"XS1"},
+  {id:"T06", name:"Mr. Singh",   pw:"singh123",  role:"class", cls:"XS2"},
+  {id:"T07", name:"Miss Pooja",  pw:"pooja123",  role:"class", cls:"XIS1"},
+  {id:"T08", name:"Mr. Kapoor",  pw:"kapoor123", role:"class", cls:"XIIS1"},
+  {id:"G01", name:"Coach Aman",  pw:"aman123",   role:"games", cls:null},
+  {id:"G02", name:"Coach Priya", pw:"priya123",  role:"games", cls:null},
+  {id:"ADM", name:"School Admin",pw:"admin123",  role:"admin", cls:null}
+];
+
+/* 10 sections of 20 = 200 students */
+var SECTIONS = ["VIS1","VIIS1","VIIIS1","IXS1","XS1","XS2","XIS1","XIIS1","VIFUN","VIIIFUN"];
+function sectionClass(sec){
+  if (sec === "VIFUN") return "VI";
+  if (sec === "VIIIFUN") return "VIII";
+  return sec.replace(/S\d+$/, "");
+}
+function sectionLabel(sec){
+  if (sec === "VIFUN") return "Class VI (Fun Club)";
+  if (sec === "VIIIFUN") return "Class VIII (Fun Club)";
+  var m = sec.match(/^(.+)S(\d+)$/);
+  return "Class " + m[1] + "-" + m[2];
+}
+
+/* ---------- 1. SAMPLE DATA ---------- */
 function $(id){ return document.getElementById(id); }
 function round1(n){ return Math.round(n*10)/10; }
-function dateStr(d){
-  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
-}
+function dateStr(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function todayStr(){ return dateStr(new Date()); }
-function addDays(dateStr0, delta){
-  var p = dateStr0.split("-");
-  var d = new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10));
+function addDays(ds, delta){
+  var p = ds.split("-");
+  var d = new Date(+p[0], +p[1]-1, +p[2]);
   d.setDate(d.getDate() + delta);
   return dateStr(d);
 }
-function rand01(seed){ // tiny deterministic hash — demo data is reproducible
-  var x = (seed * 9301 + 49297) % 233280;
-  return x / 233280;
-}
+function rand01(seed){ var x = (seed*9301+49297)%233280; return x/233280; }
+
+var FIRST = ["Aarav","Vivaan","Aditya","Vihaan","Arjun","Sai","Reyansh","Krishna","Ishaan","Shaurya",
+             "Atharv","Advik","Pranav","Dhruv","Kabir","Aryan","Rohan","Manav","Yash","Nikhil",
+             "Ananya","Diya","Aadhya","Saanvi","Myra","Anika","Ira","Riya","Ishita","Meera",
+             "Tanvi","Navya","Kiara","Pari","Sara","Avni","Neha","Pooja","Shreya","Aisha"];
+var LAST = ["Sharma","Verma","Gupta","Thakur","Chauhan","Rana","Negi","Katoch","Bhardwaj","Kapoor"];
 
 function buildSampleStudents(){
-  var classes = ["VI","VII","VIII","IX","X","XI","XII"];
-  var perClass = {VI:8, VII:8, VIII:8, IX:8, X:8, XI:5, XII:5};   // = 50
-  var first = ["Aarav","Vivaan","Aditya","Vihaan","Arjun","Sai","Reyansh","Krishna",
-               "Ishaan","Shaurya","Atharv","Advik","Pranav","Dhruv","Kabir","Aryan",
-               "Ananya","Diya","Aadhya","Saanvi","Myra","Anika","Ira","Riya",
-               "Ishita","Meera","Tanvi","Navya","Kiara","Pari","Sara","Avni",
-               "Rohan","Manav","Yash","Nikhil","Siddharth","Raghav","Karan","Om",
-               "Neha","Pooja","Shreya","Aisha","Kavya","Nandini","Trisha","Simran","Anvi","Devika"];
   var list = [];
-  var adm = 10001, nameIdx = 0;
-  for (var c = 0; c < classes.length; c++){
-    var cls = classes[c];
-    for (var r = 1; r <= perClass[cls]; r++){
+  var adm = 10001;
+  for (var s = 0; s < SECTIONS.length; s++){
+    var sec = SECTIONS[s];
+    var cls = sectionClass(sec);
+    for (var r = 1; r <= 20; r++){
       var absentChance = (cls === "XI" || cls === "XII") ? 0.10 : 0.05;
+      var name = FIRST[(adm + s*7) % FIRST.length] + " " + LAST[(adm + r) % LAST.length];
       list.push({
         adm: String(adm),
-        name: first[nameIdx % first.length],
+        name: name,
+        sec: sec,
         cls: cls,
         roll: r,
-        present: rand01(adm) > absentChance
+        present: rand01(adm * 3 + 11) > absentChance
       });
-      adm++; nameIdx++;
+      adm++;
     }
   }
-  return list;
+  return list;   // 200 students
 }
 
-/* Seeded history: each of the last 6 days an "ideal ratio" of the limit per student,
-   with a few chronic offenders (adm % 17 === 0) so the alerts demo looks real.
-   Today's dated records are NOT seeded — students create those live. */
 function seedPastHistory(students){
   var records = [];
   for (var i = 0; i < students.length; i++){
     var st = students[i];
-    var base = 0.60 + 0.42 * rand01(Number(st.adm) * 131 + 7);
-    if (Number(st.adm) % 17 === 0) base = 1.12;
+    var base = 0.60 + 0.42 * rand01(Number(st.adm)*131 + 7);
+    if (Number(st.adm) % 17 === 0) base = 1.12;    // chronic heavy-bag students
     for (var back = 1; back <= 6; back++){
       var date = addDays(todayStr(), -back);
-      if (rand01(Number(st.adm) * 13 + back * 7) < 0.08) continue; // occasional missing record
-      var wobble = 0.10 * (rand01(Number(st.adm) * 977 + back * 53) - 0.5) * 2;
+      if (rand01(Number(st.adm)*13 + back*7) < 0.08) continue;
+      var wobble = 0.10 * (rand01(Number(st.adm)*977 + back*53) - 0.5) * 2;
       var factor = Math.max(0.3, Math.min(1.35, base + wobble));
       var limit = limitFor(st.cls);
       var bagKg = round1(limit * factor);
       records.push({
-        adm: st.adm, name: st.name, cls: st.cls, roll: st.roll,
+        adm: st.adm, name: st.name, sec: st.sec, cls: st.cls, roll: st.roll,
         date: date, bagKg: bagKg, limitKg: limit,
-        pct: (bagKg / limit) * 100, status: classify(bagKg, limit),
-        at: date + "T08:00"
+        pct: (bagKg/limit)*100, status: classify(bagKg, limit), at: date + "T08:10"
       });
     }
   }
   return records;
 }
 
+/* ---------- 2. STORAGE ---------- */
 function loadStudents(){
-  try {
-    var raw = localStorage.getItem(STUDENTS_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch(e){}
+  try { var raw = localStorage.getItem(STORAGE.students); if (raw) return JSON.parse(raw); } catch(e){}
   var sample = buildSampleStudents();
-  try { localStorage.setItem(STUDENTS_KEY, JSON.stringify(sample)); } catch(e){}
+  try { localStorage.setItem(STORAGE.students, JSON.stringify(sample)); } catch(e){}
   return sample;
 }
-function loadChecks(){
-  try { return JSON.parse(localStorage.getItem(CHECKS_KEY) || "[]"); } catch(e){ return []; }
+function saveStudents(list){ try { localStorage.setItem(STORAGE.students, JSON.stringify(list)); } catch(e){} }
+function loadChecks(){ try { return JSON.parse(localStorage.getItem(STORAGE.checks) || "[]"); } catch(e){ return []; } }
+function saveChecks(list){ try { localStorage.setItem(STORAGE.checks, JSON.stringify(list)); } catch(e){} }
+
+/* -- attendance store: one record per student per day -- */
+function loadAttendance(){ try { return JSON.parse(localStorage.getItem(STORAGE.attendance) || "[]"); } catch(e){ return []; } }
+function saveAttendance(list){ try { localStorage.setItem(STORAGE.attendance, JSON.stringify(list)); } catch(e){} }
+function attendanceMap(date){                     // morning roll call only
+  var out = {}, recs = loadAttendance();
+  for (var i = 0; i < recs.length; i++){
+    if (recs[i].date === date && recs[i].kind !== "period") out[recs[i].adm] = recs[i];
+  }
+  return out;
 }
-function saveChecks(list){ try { localStorage.setItem(CHECKS_KEY, JSON.stringify(list)); } catch(e){} }
-function getSession(){
-  try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch(e){ return null; }
+function periodRecords(date){                     // period checks of the day
+  return loadAttendance().filter(function(r){ return r.date === date && r.kind === "period"; });
 }
-function setSession(s){
-  try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY); } catch(e){}
+/* who is expected at the scale today: roll call if taken, else the sample flag */
+function presenceMap(date){
+  var students = loadStudents(), recs = attendanceMap(date), out = {};
+  for (var i = 0; i < students.length; i++){
+    var st = students[i], r = recs[st.adm];
+    out[st.adm] = r ? !!r.present : true;
+  }
+  return out;
 }
-function getAdminKey(){
-  try {
-    var k = localStorage.getItem(ADMIN_KEY);
-    if (!k){ k = ADMIN_CODE; localStorage.setItem(ADMIN_KEY, k); }
-    return k;
-  } catch(e){ return ADMIN_CODE; }
+function attendanceSummary(sec, date){
+  var recs = loadAttendance().filter(function(r){ return r.date === date && r.sec === sec && r.kind !== "period"; });
+  var present = recs.filter(function(r){ return r.present; }).length;
+  return { taken: recs.length > 0, marked: recs.length, present: present,
+           absent: recs.length - present, by: recs.length ? recs[0].by : "", at: recs.length ? recs[0].at : "" };
 }
+function saveRollCall(sec, marks, byName){
+  var t = todayStr(), at = new Date().toTimeString().slice(0,5);
+  var recs = loadAttendance().filter(function(r){
+    return !(r.date === t && r.sec === sec && r.kind !== "period");
+  });
+  Object.keys(marks).forEach(function(adm){
+    var st = loadStudents().filter(function(x){ return x.adm === adm; })[0];
+    if (!st) return;
+    recs.push({ adm: adm, sec: sec, date: t, kind: "morning", present: !!marks[adm], by: byName, at: at });
+  });
+  saveAttendance(recs);
+}
+
+/* period check: same day, same class, same period -> replaced */
+function savePeriodCheck(sec, period, subject, marks, byName){
+  var t = todayStr(), at = new Date().toTimeString().slice(0,5);
+  var recs = loadAttendance().filter(function(r){
+    return !(r.date === t && r.sec === sec && r.kind === "period" && String(r.period) === String(period));
+  });
+  marks.forEach(function(m){
+    recs.push({ adm: m.adm, sec: sec, date: t, kind: "period", period: period,
+                subject: subject || "Period " + period, inRoom: !!m.inRoom,
+                reason: m.inRoom ? "" : (m.reason || "Not known"), by: byName, at: at });
+  });
+  saveAttendance(recs);
+}
+
+/* -- teacher store (admin can add teachers) -- */
+function loadTeachers(){
+  try { var raw = localStorage.getItem(STORAGE.teachers); if (raw){ var t = JSON.parse(raw); if (t && t.length) return t; } } catch(e){}
+  var seed = TEACHERS.slice();
+  try { localStorage.setItem(STORAGE.teachers, JSON.stringify(seed)); } catch(e){}
+  return seed;
+}
+function saveTeachers(list){ try { localStorage.setItem(STORAGE.teachers, JSON.stringify(list)); } catch(e){} }
+function getSession(){ try { return JSON.parse(localStorage.getItem(STORAGE.session) || "null"); } catch(e){ return null; } }
+function setSession(s){ try { if (s) localStorage.setItem(STORAGE.session, JSON.stringify(s)); else localStorage.removeItem(STORAGE.session); } catch(e){} }
+function getAdminKey(){ try { var k = localStorage.getItem(ADMIN_KEY); if (!k){ k = "admin123"; localStorage.setItem(ADMIN_KEY, k); } return k; } catch(e){ return "admin123"; } }
 function seedIfNeeded(){
-  var students = loadStudents();
   try {
-    if (!localStorage.getItem(SEEDED_KEY)){
-      var seeded = seedPastHistory(students);
-      var existing = loadChecks();
-      saveChecks(seeded.concat(existing));
-      localStorage.setItem(SEEDED_KEY, "1");
+    if (!localStorage.getItem(STORAGE.seeded)){
+      var seeded = seedPastHistory(loadStudents());
+      saveChecks(seeded.concat(loadChecks()));
+      localStorage.setItem(STORAGE.seeded, "1");
+    }
+    /* today's roll call: sample absences, so both modules start in step */
+    if (!localStorage.getItem(STORAGE.seededAtt)){
+      var t = todayStr(), students = loadStudents(), recs = loadAttendance();
+      if (!recs.some(function(r){ return r.date === t; })){
+        recs = recs.filter(function(r){ return r.date !== t; });
+        students.forEach(function(st){
+          recs.push({ adm: st.adm, sec: st.sec, date: t, kind: "morning", present: !!st.present, by: "Sample roll", at: "08:40" });
+        });
+        saveAttendance(recs);
+      }
+      localStorage.setItem(STORAGE.seededAtt, "1");
     }
   } catch(e){}
 }
 
-/* ---------- 2. VERDICT ENGINE ---------- */
-function limitFor(cls){
-  var p = POLICY_LIMITS[cls];
-  return p ? p.max : 4.5;
-}
+/* ---------- VERDICT ENGINE ---------- */
+function limitFor(cls){ var p = POLICY_LIMITS[cls]; return p ? p.max : 4.5; }
 function classify(bagKg, limitKg){
   if (bagKg > limitKg) return "over";
   if (bagKg >= limitKg * 0.85) return "near";
@@ -448,80 +1208,153 @@ var TIPS_NEAR = [
   "Check tomorrow's timetable and drop what you won't need."
 ];
 
-/* ---------- 3. ALERTS ENGINE (repeat heavy bags) ---------- */
-/* For one student, look at the most recent ALERT_WINDOW_DAYS described records
-   (i.e. days that have a bag record; today counts once weighed).
-   Returns {overs, windowUsed, isAlert, records} */
+/* ---------- ALERT ENGINE ---------- */
 function studentAlertState(adm){
   var checks = loadChecks().filter(function(c){ return c.adm === adm; });
-  checks.sort(function(a,b){ return a.date < b.date ? 1 : -1; });          // newest first
-  var windowRecords = checks.slice(0, ALERT_WINDOW_DAYS);                   // most recent 5 records
-  var overs = windowRecords.filter(function(c){ return c.status === "over"; }).length;
-  return {
-    overs: overs,
-    windowUsed: windowRecords.length,
-    isAlert: overs >= ALERT_MIN_OVER,
-    records: windowRecords
-  };
+  checks.sort(function(a,b){ return a.date < b.date ? 1 : -1; });
+  var win = checks.slice(0, ALERT_WINDOW_DAYS);
+  var overs = win.filter(function(c){ return c.status === "over"; }).length;
+  return { overs: overs, windowUsed: win.length, isAlert: overs >= ALERT_MIN_OVER, records: win };
 }
-
-/* All students currently in alert, sorted by severity (most overs first, then heaviest %) */
 function allAlerts(students){
   var out = [];
   for (var i = 0; i < students.length; i++){
-    var st = students[i];
-    var a = studentAlertState(st.adm);
+    var a = studentAlertState(students[i].adm);
     if (a.isAlert){
-      var worstPct = 0;
-      a.records.forEach(function(r){ if (r.pct > worstPct) worstPct = r.pct; });
-      out.push({ student: st, overs: a.overs, windowUsed: a.windowUsed, worstPct: worstPct, records: a.records });
+      var worst = 0;
+      a.records.forEach(function(r){ if (r.pct > worst) worst = r.pct; });
+      out.push({ student: students[i], overs: a.overs, windowUsed: a.windowUsed, worstPct: worst, records: a.records });
     }
   }
   out.sort(function(a,b){ return (b.overs - a.overs) || (b.worstPct - a.worstPct); });
   return out;
 }
 
-/* ---------- 4. LOGIN ---------- */
-var state = { session: null };
+/* ---------- 3. AUTH ---------- */
+var state = { session: null, view: null, intent: null };
 
-function onLogin(){
-  var raw = $("inpAdm").value.trim();
+function findTeacher(login){
+  var list = loadTeachers(), v = String(login || "").trim().toLowerCase();
+  if (!v) return null;
+  for (var i=0;i<list.length;i++){
+    if (list[i].id.toLowerCase() === v) return list[i];
+  }
+  return null;
+}
+
+function onTeacherLogin(){
   $("loginErr").textContent = "";
-  if (!raw){ $("loginErr").textContent = "Please enter your admission number."; return; }
+  var id = $("inpTeacherId").value.trim();
+  var pw = $("inpTeacherPw").value;
+  if (!id || !pw){ $("loginErr").textContent = "Enter your teacher ID and password."; return; }
+  var t = findTeacher(id);
+  if (!t || t.pw !== pw){ $("loginErr").textContent = "Wrong ID or password. Demo logins are in the i button (top right)."; return; }
 
-  if (raw.toUpperCase() === getAdminKey().toUpperCase()){
-    state.session = { role: "admin", name: "Teacher / Admin" };
-    setSession(state.session);
-    enterApp();
-    return;
+  if (t.role === "admin"){
+    state.session = { role: "admin", id: t.id, name: t.name };
+  } else if (t.role === "games"){
+    state.session = { role: "games", id: t.id, name: t.name };
+  } else {
+    state.session = { role: "teacher", id: t.id, name: t.name, sec: t.cls };
   }
-
-  var students = loadStudents();
-  var found = null;
-  for (var i = 0; i < students.length; i++){
-    if (students[i].adm === raw){ found = students[i]; break; }
-  }
-  if (!found){
-    $("loginErr").textContent = "Admission number not found. Check your ID card (sample range: 10001–10050).";
-    return;
-  }
-  if (!found.present){
-    $("loginErr").textContent = "You are marked absent today, so bag check is not available. If this is wrong, contact your class teacher.";
-    return;
-  }
-  state.session = { role: "student", adm: found.adm, name: found.name, cls: found.cls, roll: found.roll };
   setSession(state.session);
+  $("inpTeacherPw").value = "";
+  if (tourOpen) tourFinish();      // logging in is a valid way to skip the guide
   enterApp();
 }
 
 function logout(){
   state.session = null;
+  state.view = null;
   setSession(null);
+  $("inpTeacherId").value = "";
+  $("inpTeacherPw").value = "";
   $("inpAdm").value = "";
+  $("inpBag").value = "";
+  $("verdict").className = "verdict";
+  $("stuPreview").classList.add("hidden");
   enterApp();
 }
 
-/* ---------- 5. STUDENT SCREEN ---------- */
+/* Which sections may this session weigh? */
+function allowedSections(){
+  var s = state.session;
+  if (!s) return [];
+  if (s.role === "admin" || s.role === "games") return SECTIONS.slice();
+  return [s.sec];
+}
+
+function resolveStudent(adm){
+  var students = loadStudents();
+  for (var i = 0; i < students.length; i++){
+    if (students[i].adm === adm) return students[i];
+  }
+  return null;
+}
+
+/* ---------- 4. KIOSK ---------- */
+var currentStudent = null;
+
+function renderKioskScope(){
+  var s = state.session;
+  var secs = allowedSections();
+  var labels = secs.map(sectionLabel).join(", ");
+  $("kioskScope").innerHTML = (s.role === "teacher")
+    ? "Logged in as <b>" + s.name + "</b> — only students of <b>" + sectionLabel(s.sec) + "</b> can weigh their bags here."
+    : "Logged in as <b>" + s.name + "</b> — students from <b>" + secs.length + " sections</b> can weigh their bags here (" + labels + ").";
+
+  // quick chips: five sample admission numbers from allowed sections
+  var students = loadStudents().filter(function(st){ return secs.indexOf(st.sec) !== -1; });
+  var chips = "";
+  for (var i = 0; i < Math.min(5, students.length); i++){
+    chips += '<span class="chip" data-adm="' + students[i].adm + '">' + students[i].adm + '</span>';
+  }
+  $("admChips").innerHTML = chips;
+  var cs = document.querySelectorAll(".chip");
+  for (var j = 0; j < cs.length; j++){
+    cs[j].addEventListener("click", function(){
+      $("inpAdm").value = this.getAttribute("data-adm");
+      lookupStudent();
+    });
+  }
+}
+
+function lookupStudent(){
+  var s = state.session;
+  var adm = $("inpAdm").value.trim();
+  $("checkErr").textContent = "";
+  currentStudent = null;
+  $("stuPreview").classList.add("hidden");
+
+  if (!adm) return;
+
+  var st = resolveStudent(adm);
+  if (!st){
+    $("checkErr").textContent = "Admission number " + adm + " is not in the school list.";
+    return;
+  }
+  if (allowedSections().indexOf(st.sec) === -1){
+    $("checkErr").textContent = "Admission number " + adm + " (" + st.name + ", " + sectionLabel(st.sec) + ") is not in " + (s.role === "teacher" ? "your class" : "your allowed classes") + ". Invalid for this station.";
+    return;
+  }
+  if (!presenceMap(todayStr())[st.adm]){
+    $("checkErr").textContent = st.name + " is marked absent today — bag check not required.";
+    return;
+  }
+  currentStudent = st;
+  $("stuName").textContent = st.name;
+  $("stuMeta").textContent = "Adm " + st.adm + " · " + sectionLabel(st.sec) + " · Roll " + st.roll;
+  var lim = limitFor(st.cls);
+  $("stuLimit").textContent = "Allowed: " + POLICY_LIMITS[st.cls].min + "–" + lim + " kg";
+  $("stuPreview").classList.remove("hidden");
+
+  var todays = findTodayCheck(st.adm);
+  if (todays){
+    $("checkErr").textContent = "Note: this student already weighed today (" + round1(todays.bagKg) + " kg). Saving again will replace that record.";
+  }
+  $("inpBag").focus();
+}
+
 function findTodayCheck(adm){
   var checks = loadChecks();
   var t = todayStr();
@@ -531,229 +1364,247 @@ function findTodayCheck(adm){
   return null;
 }
 
-function openStudentScreen(){
-  var s = state.session;
-  var limit = limitFor(s.cls);
-  $("stuName").textContent = s.name;
-  $("stuMeta").textContent = "Class " + s.cls + " · Roll " + s.roll + " · Adm no " + s.adm;
-  $("inpLimit").value = POLICY_LIMITS[s.cls].min + "–" + limit + " kg allowed";
-  $("inpBag").value = "";
-  $("verdict").className = "verdict";
-  $("checkErr").textContent = "";
-
-  var todays = findTodayCheck(s.adm);
-  var box = $("myToday");
-  if (todays){
-    box.classList.remove("hidden");
-    box.innerHTML = '<b>You already weighed your bag today:</b> ' + round1(todays.bagKg) +
-      " kg (" + round1(todays.pct) + "% of the limit). Enter a new weight to correct it.";
-  } else {
-    box.classList.add("hidden");
-  }
-
-  renderMyHistory(s.adm);
-}
-
-function renderMyHistory(adm){
-  var mine = loadChecks().filter(function(c){ return c.adm === adm; });
-  mine.sort(function(a,b){ return a.date < b.date ? 1 : -1; });
-  var recent = mine.slice(0, 7);
-  var box = $("myHistory");
-  if (!recent.length){ box.innerHTML = '<div class="empty">No history yet — this will be your first record.</div>'; return; }
-  var rows = "";
-  recent.forEach(function(r){
-    var label = r.status === "safe" ? "OK" : r.status === "near" ? "Close" : "Over limit";
-    rows += "<tr><td>" + r.date + (r.date === todayStr() ? " <b>(today)</b>" : "") + "</td>" +
-      "<td>" + round1(r.bagKg) + " kg</td><td>" + round1(r.limitKg) + " kg</td>" +
-      "<td>" + round1(r.pct) + "%</td><td><span class='pill " + r.status + "'>" + label + "</span></td></tr>";
-  });
-  box.innerHTML = "<table><thead><tr><th>Date</th><th>Bag</th><th>Limit</th><th>% of limit</th><th>Status</th></tr></thead><tbody>" + rows + "</tbody></table>";
-  var a = studentAlertState(adm);
-  if (a.isAlert){
-    box.innerHTML += "<p class='err' style='margin-top:10px'>⚠️ Your bag has been over the limit on <b>" + a.overs +
-      " of the last " + a.windowUsed + "</b> school days. Your class teacher has been alerted — please talk to them about lightening your bag.</p>";
-  }
-}
-
 function onCheck(){
-  var s = state.session;
-  if (!s || s.role !== "student") return;
   $("checkErr").textContent = "";
-
+  if (!currentStudent){ $("checkErr").textContent = "Enter a valid admission number first."; return; }
   var bagKg = parseFloat($("inpBag").value);
-  if (!isFinite(bagKg) || bagKg <= 0){ $("checkErr").textContent = "Please enter a valid bag weight in kg (e.g. 4.2)."; return; }
+  if (!isFinite(bagKg) || bagKg <= 0){ $("checkErr").textContent = "Enter a valid bag weight in kg (e.g. 4.2)."; return; }
   if (bagKg > 30){ $("checkErr").textContent = "That looks too heavy for a school bag — please check the number."; return; }
 
-  var limit = limitFor(s.cls);
+  var st = currentStudent;
+  var limit = limitFor(st.cls);
   var pct = (bagKg / limit) * 100;
   var status = classify(bagKg, limit);
 
-  showVerdict(status, bagKg, limit, pct);
-
-  // one record per student per day (re-entry corrects it)
   var checks = loadChecks();
-  checks = checks.filter(function(c){ return !(c.adm === s.adm && c.date === todayStr()); });
+  checks = checks.filter(function(c){ return !(c.adm === st.adm && c.date === todayStr()); });
   checks.unshift({
-    adm: s.adm, name: s.name, cls: s.cls, roll: s.roll,
+    adm: st.adm, name: st.name, sec: st.sec, cls: st.cls, roll: st.roll,
     bagKg: bagKg, limitKg: limit, pct: pct, status: status,
     date: todayStr(), at: new Date().toISOString()
   });
   saveChecks(checks);
-  openStudentScreen();
+
+  showVerdict(status, bagKg, limit, pct, st);
+  renderKioskQueue();
+  if (state.session.role === "admin") renderAdmin();
+
+  // kiosk reset: clear for next student, keep the verdict visible
+  $("inpAdm").value = "";
+  $("inpBag").value = "";
+  currentStudent = null;
+  $("stuPreview").classList.add("hidden");
+  $("inpAdm").focus();
 }
 
-function showVerdict(status, bagKg, limit, pct){
+function showVerdict(status, bagKg, limit, pct, st){
   var v = $("verdict");
   v.className = "verdict show " + status;
   if (status === "safe"){
-    $("vTitle").textContent = "✅ GOOD — your bag is fine";
-    $("vDetail").textContent = "Well done! Your bag is within the allowed limit for your class.";
+    $("vTitle").textContent = "Within the limit";
+    $("vDetail").textContent = st.name + " (" + sectionLabel(st.sec) + ") is within the allowed limit.";
   } else if (status === "near"){
-    $("vTitle").textContent = "⚠️ CLOSE TO THE LIMIT";
-    $("vDetail").textContent = "Your bag is allowed but nearly at the limit. Removing one book keeps you safely inside.";
+    $("vTitle").textContent = "At the limit — close";
+    $("vDetail").textContent = st.name + " is allowed, but nearly at the limit.";
   } else {
-    $("vTitle").textContent = "❌ HEAVY — over the allowed limit";
-    $("vDetail").textContent = "Your bag is " + round1(bagKg - limit) + " kg over the allowed limit for Class " + state.session.cls + ". Please lighten it.";
+    $("vTitle").textContent = "Over the limit";
+    $("vDetail").textContent = st.name + "'s bag is " + round1(bagKg - limit) + " kg over the limit for " + sectionLabel(st.sec) + ". Please lighten it.";
   }
   $("vBag").textContent = round1(bagKg) + " kg";
   $("vLimit").textContent = round1(limit) + " kg";
   $("vPct").textContent = round1(pct) + "%";
   $("vOver").textContent = bagKg > limit ? round1(bagKg - limit) + " kg" : "0 kg";
-
+  var g = $("gaugeFill");
+  if (g){
+    var shown = Math.min(pct, 130);
+    g.className = "gauge-fill " + status;
+    g.style.width = (shown / 130 * 100).toFixed(2) + "%";
+  }
   var tips = status === "over" ? TIPS_OVER : (status === "near" ? TIPS_NEAR : []);
   var ul = $("vTips"); ul.innerHTML = "";
-  for (var i = 0; i < tips.length; i++){
-    var li = document.createElement("li"); li.textContent = tips[i]; ul.appendChild(li);
-  }
+  for (var i = 0; i < tips.length; i++){ var li = document.createElement("li"); li.textContent = tips[i]; ul.appendChild(li); }
 }
 
-/* ---------- 6. ADMIN DASHBOARD ---------- */
+function renderKioskQueue(){
+  var secs = allowedSections();
+  var students = loadStudents().filter(function(st){ return secs.indexOf(st.sec) !== -1; });
+  var checks = loadChecks();
+  var t = todayStr();
+  var byAdm = {};
+  checks.forEach(function(c){ if (c.date === t) byAdm[c.adm] = c; });
+
+  var rows = "", pres = presenceMap(t);
+  students.forEach(function(st){
+    var c = byAdm[st.adm];
+    var statusCell = !pres[st.adm] ? "<span class='pill grey'>Absent</span>"
+      : !c ? "<span class='pill grey'>Waiting</span>"
+      : "<span class='pill " + c.status + "'>" + (c.status==="safe"?"OK":c.status==="near"?"Close":"Over") + "</span>";
+    rows += "<tr><td>" + st.adm + "</td><td>" + st.name + "</td><td>" + sectionLabel(st.sec) + "</td><td>" + st.roll + "</td>" +
+      "<td>" + (c ? round1(c.bagKg) + " kg" : "—") + "</td><td>" + (c ? round1(c.pct) + "%" : "—") + "</td><td>" + statusCell + "</td></tr>";
+  });
+  $("kioskQueue").innerHTML = rows
+    ? "<table><thead><tr><th>Adm</th><th>Name</th><th>Section</th><th>Roll</th><th>Bag</th><th>% limit</th><th>Status</th></tr></thead><tbody>" + rows + "</tbody></table>"
+    : '<div class="empty">No students.</div>';
+  updateWeighProgress();
+}
+
+/* ---------- TEACHER DASHBOARD ---------- */
 var adminFilter = "all";
 
-function renderAdmin(){
+function sectionsForView(){
+  var s = state.session;
+  if (!s) return [];
+  if (s.role === "teacher") return [s.sec];
+  return SECTIONS.slice();
+}
+
+function buildClassFilter(){
+  var sel = $("admClass");
+  var s = state.session;
+  var options = "";
+  if (s.role === "teacher"){
+    options = '<option value="' + s.sec + '">' + sectionLabel(s.sec) + '</option>';
+  } else {
+    options = '<option value="ALL">All classes</option>';
+    SECTIONS.forEach(function(sec){ options += '<option value="' + sec + '">' + sectionLabel(sec) + '</option>'; });
+  }
+  sel.innerHTML = options;
+  sel.disabled = (s.role === "teacher");
+}
+
+function renderTeacher(){
   $("admDate").textContent = "Today: " + todayStr();
-  var sel = $("admClass").value;
+  var sel = $("admClass").value || (state.session.sec || "ALL");
   var students = loadStudents();
   var checks = loadChecks();
   var t = todayStr();
 
-  var scope = students.filter(function(st){ return sel === "ALL" || st.cls === sel; });
-  var present = scope.filter(function(st){ return st.present; });
-  var presentAdms = {};
-  present.forEach(function(st){ presentAdms[st.adm] = true; });
+  var scope = students.filter(function(st){
+    if (state.session.role === "teacher") return st.sec === state.session.sec;
+    return sel === "ALL" || st.sec === sel;
+  });
+  var pres = presenceMap(t);
+  var present = scope.filter(function(st){ return pres[st.adm]; });
+  var presentAdms = {}; present.forEach(function(st){ presentAdms[st.adm] = true; });
 
-  // today's records only
   var todayChecks = {};
   checks.forEach(function(c){ if (c.date === t && presentAdms[c.adm]) todayChecks[c.adm] = c; });
-
   var weighed = Object.keys(todayChecks).length;
   var missing = present.filter(function(st){ return !todayChecks[st.adm]; });
-
   var overToday = [];
-  Object.keys(todayChecks).forEach(function(adm){
-    if (todayChecks[adm].status === "over") overToday.push(todayChecks[adm]);
-  });
+  Object.keys(todayChecks).forEach(function(adm){ if (todayChecks[adm].status === "over") overToday.push(todayChecks[adm]); });
   overToday.sort(function(a,b){ return b.pct - a.pct; });
-
-  // alerts in scope
   var alerts = allAlerts(scope);
 
   $("kPresent").textContent = present.length;
   $("kWeighed").textContent = weighed;
   $("kMissing").textContent = missing.length;
   $("kOver").textContent = overToday.length;
-  $("kAlerts").textContent = alerts.length;
 
-  // alert box
-  $("alertRuleText").textContent = "Rule: bag over the limit on " + ALERT_MIN_OVER + " or more of the last " +
-    ALERT_WINDOW_DAYS + " school days → teacher is notified. (Change ALERT_WINDOW_DAYS / ALERT_MIN_OVER in the code.)";
-  var al = $("alertList");
-  al.innerHTML = "";
-  if (!alerts.length){
-    al.innerHTML = "<li class='muted'>No repeat offenders in this class right now. 👍</li>";
-  } else {
+  $("alertRuleText").textContent = "Rule: bag over the limit on " + ALERT_MIN_OVER + " or more of the last " + ALERT_WINDOW_DAYS + " school days → teacher is notified.";
+  var al = $("alertList"); al.innerHTML = "";
+  if (!alerts.length){ al.innerHTML = "<li class='muted'>No repeat offenders in this class right now.</li>"; }
+  else {
     alerts.forEach(function(a){
       var li = document.createElement("li");
       var dots = "";
-      a.records.forEach(function(r){
-        dots += "<span class='day-dot " + r.status + "' title='" + r.date + ": " + round1(r.bagKg) + " kg (" + r.status + ")'></span>";
-      });
-      li.innerHTML = "<b>" + a.student.name + "</b> · Class " + a.student.cls + " · Roll " + a.student.roll +
-        " · Adm " + a.student.adm +
+      a.records.forEach(function(r){ dots += "<span class='day-dot " + r.status + "' title='" + r.date + ": " + round1(r.bagKg) + " kg'></span>"; });
+      li.innerHTML = "<b>" + a.student.name + "</b> · " + sectionLabel(a.student.sec) + " · Roll " + a.student.roll + " · Adm " + a.student.adm +
         " <span class='muted'>— over " + a.overs + " of last " + a.windowUsed + " days (worst " + round1(a.worstPct) + "% of limit)</span>" +
         "<span class='days'>" + dots + "</span>";
       al.appendChild(li);
     });
   }
 
-  // missing box
   var mb = $("missingBox"), ml = $("missingList");
-  if (!missing.length){
-    mb.style.display = "none";
-  } else {
+  if (!missing.length){ mb.style.display = "none"; }
+  else {
     mb.style.display = "block";
-    $("missingTitle").textContent = "🚨 " + missing.length + " present student(s) have NOT weighed their bag yet";
+    $("missingTitle").textContent = missing.length + " present student(s) not weighed yet";
     ml.innerHTML = "";
-    missing.slice(0, 40).forEach(function(st){
+    missing.slice(0, 25).forEach(function(st){
       var li = document.createElement("li");
-      li.textContent = st.adm + " — " + st.name + " · Class " + st.cls + " · Roll " + st.roll;
+      li.textContent = st.adm + " — " + st.name + " · " + sectionLabel(st.sec) + " · Roll " + st.roll;
       ml.appendChild(li);
     });
   }
 
   // class summary
   var classRows = "";
-  ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"].forEach(function(cls){
-    if (sel !== "ALL" && cls !== sel) return;
-    var clsPresent = students.filter(function(st){ return st.cls === cls && st.present; });
-    if (!clsPresent.length) return;
-    var clsWeighed = 0, clsOver = 0;
-    clsPresent.forEach(function(st){
+  SECTIONS.forEach(function(sec){
+    if (state.session.role !== "teacher" && sel !== "ALL" && sec !== sel) return;
+    if (state.session.role === "teacher" && sec !== state.session.sec) return;
+    var secPresent = students.filter(function(st){ return st.sec === sec && pres[st.adm]; });
+    if (!secPresent.length) return;
+    var secWeighed = 0, secOver = 0;
+    secPresent.forEach(function(st){
       var c = todayChecks[st.adm];
-      if (c){ clsWeighed++; if (c.status === "over") clsOver++; }
+      if (c){ secWeighed++; if (c.status === "over") secOver++; }
     });
-    var acc = clsWeighed ? Math.round(((clsWeighed - clsOver) / clsWeighed) * 100) : 0;   // share of weighed bags that passed
-    classRows += "<tr><td>Class " + cls + "</td><td>" + clsPresent.length + "</td><td>" + clsWeighed + "</td><td>" +
-      (clsPresent.length - clsWeighed) + "</td><td>" + clsOver + "</td><td><b>" + acc + "%</b></td></tr>";
+    var acc = secWeighed ? Math.round(((secWeighed - secOver)/secWeighed)*100) : 0;
+    classRows += "<tr><td>" + sectionLabel(sec) + "</td><td>" + secPresent.length + "</td><td>" + secWeighed + "</td><td>" +
+      (secPresent.length - secWeighed) + "</td><td>" + secOver + "</td><td><b>" + acc + "%</b></td></tr>";
   });
-  $("classSummary").innerHTML = "<table><thead><tr><th>Class</th><th>Present</th><th>Weighed</th><th>Missing</th><th>Over limit</th><th>Acceptance</th></tr></thead><tbody>" + classRows + "</tbody></table>";
+  $("classSummary").innerHTML = "<table><thead><tr><th>Section</th><th>Present</th><th>Weighed</th><th>Missing</th><th>Over</th><th>Acceptance</th></tr></thead><tbody>" + classRows + "</tbody></table>";
 
-  // student table
+  // students table
   var rows = "";
   scope.forEach(function(st){
-    if (!st.present && adminFilter === "all") return;
     var c = todayChecks[st.adm];
     var a = studentAlertState(st.adm);
-
-    if (adminFilter === "missing" && (c || !st.present)) return;
+    if (adminFilter === "missing" && (!pres[st.adm] || c)) return;
     if (adminFilter === "over" && (!c || c.status !== "over")) return;
     if (adminFilter === "alerts" && !a.isAlert) return;
-
-    var statusCell = !st.present ? "<span class='pill grey'>Absent</span>"
+    var statusCell = !pres[st.adm] ? "<span class='pill grey'>Absent</span>"
       : !c ? "<span class='pill grey'>Not weighed</span>"
-      : "<span class='pill " + c.status + "'>" + (c.status === "safe" ? "OK" : c.status === "near" ? "Close" : "Over") + "</span>";
-
-    var historyDots = "";
-    a.records.slice(0, 6).forEach(function(r){
-      historyDots += "<span class='day-dot " + r.status + "' title='" + r.date + ": " + round1(r.bagKg) + " kg'></span>";
-    });
-    if (!historyDots) historyDots = "<span class='muted'>—</span>";
-
+      : "<span class='pill " + c.status + "'>" + (c.status==="safe"?"OK":c.status==="near"?"Close":"Over") + "</span>";
+    var dots = "";
+    a.records.slice(0,6).forEach(function(r){ dots += "<span class='day-dot " + r.status + "' title='" + r.date + ": " + round1(r.bagKg) + " kg'></span>"; });
+    if (!dots) dots = "<span class='muted'>—</span>";
     var alertCell = a.isAlert ? "<span class='pill over'>ALERT</span> <span class='muted'>" + a.overs + "/" + a.windowUsed + "</span>" : "<span class='muted'>—</span>";
-
-    rows += "<tr><td>" + st.adm + "</td><td>" + st.name + "</td><td>Class " + st.cls + "</td><td>" + st.roll + "</td>" +
-      "<td>" + (c ? round1(c.bagKg) + " kg" : "—") + "</td>" +
-      "<td>" + (c ? round1(c.pct) + "%" : "—") + "</td>" +
-      "<td>" + statusCell + "</td>" +
-      "<td><div class='history-strip'>" + historyDots + "</div></td>" +
-      "<td>" + alertCell + "</td></tr>";
+    rows += "<tr><td>" + st.adm + "</td><td>" + st.name + "</td><td>" + sectionLabel(st.sec) + "</td><td>" + st.roll + "</td>" +
+      "<td>" + (c ? round1(c.bagKg) + " kg" : "—") + "</td><td>" + (c ? round1(c.pct) + "%" : "—") + "</td>" +
+      "<td>" + statusCell + "</td><td><div class='history-strip'>" + dots + "</div></td><td>" + alertCell + "</td></tr>";
   });
   $("studentTable").innerHTML = rows
-    ? "<table><thead><tr><th>Adm no</th><th>Name</th><th>Class</th><th>Roll</th><th>Bag today</th><th>% of limit</th><th>Today</th><th>Last 6 days</th><th>Alert</th></tr></thead><tbody>" + rows + "</tbody></table>"
+    ? "<table><thead><tr><th>Adm</th><th>Name</th><th>Section</th><th>Roll</th><th>Bag</th><th>% limit</th><th>Today</th><th>Last 6 days</th><th>Alert</th></tr></thead><tbody>" + rows + "</tbody></table>"
     : '<div class="empty">No students match this filter.</div>';
 }
 
-/* ---------- 7. CSV / RESET / INIT ---------- */
+/* ---------- ADMIN SCREEN ---------- */
+function renderAdmin(){
+  var students = loadStudents();
+  var checks = loadChecks();
+  var t = todayStr();
+  var byAdm = {};
+  checks.forEach(function(c){ if (c.date === t) byAdm[c.adm] = c; });
+
+  var rows = "", pres = presenceMap(t);
+  SECTIONS.forEach(function(sec){
+    var secStudents = students.filter(function(st){ return st.sec === sec; });
+    var present = secStudents.filter(function(st){ return pres[st.adm]; });
+    var weighed = 0, over = 0;
+    present.forEach(function(st){ var c = byAdm[st.adm]; if (c){ weighed++; if (c.status === "over") over++; } });
+    var teacher = loadTeachers().filter(function(tt){ return tt.cls === sec; })[0];
+    rows += "<tr><td>" + sectionLabel(sec) + "</td><td>" + (teacher ? teacher.name : "—") + "</td><td>" + secStudents.length + "</td><td>" +
+      present.length + "</td><td>" + weighed + "</td><td>" + (present.length - weighed) + "</td><td>" + over + "</td></tr>";
+  });
+  $("adminTable").innerHTML = "<table><thead><tr><th>Section</th><th>Class teacher</th><th>Students</th><th>Present</th><th>Weighed</th><th>Missing</th><th>Over</th></tr></thead><tbody>" + rows + "</tbody></table>";
+
+  /* names still waiting at the scale */
+  var waiting = [];
+  students.forEach(function(st){ if (pres[st.adm] && !byAdm[st.adm]) waiting.push(st); });
+  var ml = $("adminMissingList");
+  if (!waiting.length){ ml.innerHTML = "<li>Every present student has been weighed today.</li>"; }
+  else {
+    ml.innerHTML = waiting.slice(0, 40).map(function(st){
+      return "<li>" + st.adm + " · " + st.name + " · " + sectionLabel(st.sec) + "</li>";
+    }).join("") +
+    (waiting.length > 40 ? "<li>+" + (waiting.length - 40) + " more</li>" : "");
+  }
+}
+
+/* ---------- 5. CSV / RESET / ENTER APP ---------- */
 function downloadCsv(name, lines){
   var blob = new Blob([lines.join("\n")], { type: "text/csv" });
   var a = document.createElement("a");
@@ -762,127 +1613,765 @@ function downloadCsv(name, lines){
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   URL.revokeObjectURL(a.href);
 }
-
 function exportTodayCsv(){
   var students = loadStudents();
   var checks = loadChecks();
   var t = todayStr();
-  var sel = $("admClass").value;
   var byAdm = {};
   checks.forEach(function(c){ if (c.date === t) byAdm[c.adm] = c; });
-
-  var lines = ["Date,Class,Adm no,Roll,Name,Present,Bag kg,Limit kg,% of limit,Status,Alert(over 3 of last 5)"];
-  students.forEach(function(st){
-    if (sel !== "ALL" && st.cls !== sel) return;
+  var scope = students.filter(function(st){
+    if (state.session.role === "teacher") return st.sec === state.session.sec;
+    var sel = $("admClass") ? ($("admClass").value || "ALL") : "ALL";
+    return sel === "ALL" || st.sec === sel;
+  });
+  var lines = ["Date,Section,Adm no,Roll,Name,Present,Bag kg,Limit kg,% of limit,Status"];
+  scope.forEach(function(st){
     var c = byAdm[st.adm];
-    var a = studentAlertState(st.adm);
-    lines.push([
-      t, "Class " + st.cls, st.adm, st.roll, '"' + st.name + '"',
-      st.present ? "yes" : "no",
-      c ? round1(c.bagKg) : "", round1(limitFor(st.cls)),
-      c ? round1(c.pct) : "",
-      !st.present ? "absent" : c ? c.status : "not-weighed",
-      a.isAlert ? "YES" : ""
-    ].join(","));
+    var presCsv = presenceMap(t);
+    lines.push([t, sectionLabel(st.sec), st.adm, st.roll, '"' + st.name + '"',
+      presCsv[st.adm] ? "yes" : "no",
+      c ? round1(c.bagKg) : "", round1(limitFor(st.cls)), c ? round1(c.pct) : "",
+      !presCsv[st.adm] ? "absent" : c ? c.status : "not-weighed"].join(","));
   });
   downloadCsv("bag-check-today-" + t + ".csv", lines);
 }
-
 function exportHistoryCsv(){
-  var sel = $("admClass").value;
-  var checks = loadChecks().filter(function(c){ return sel === "ALL" || c.cls === sel; });
+  var scopeSecs = sectionsForView();
+  var checks = loadChecks().filter(function(c){ return scopeSecs.indexOf(c.sec) !== -1; });
+  var sel = $("admClass") ? ($("admClass").value || "ALL") : "ALL";
+  if (state.session.role !== "teacher" && sel !== "ALL") checks = checks.filter(function(c){ return c.sec === sel; });
   checks.sort(function(a,b){ return a.date < b.date ? -1 : 1; });
-  var lines = ["Date,Class,Adm no,Roll,Name,Bag kg,Limit kg,% of limit,Status"];
+  var lines = ["Date,Section,Adm no,Roll,Name,Bag kg,Limit kg,% of limit,Status"];
   checks.forEach(function(c){
-    lines.push([c.date, "Class " + c.cls, c.adm, c.roll, '"' + c.name + '"',
-      round1(c.bagKg), round1(c.limitKg), round1(c.pct), c.status].join(","));
+    lines.push([c.date, sectionLabel(c.sec), c.adm, c.roll, '"' + c.name + '"', round1(c.bagKg), round1(c.limitKg), round1(c.pct), c.status].join(","));
   });
   downloadCsv("bag-check-history-" + todayStr() + ".csv", lines);
 }
-
 function resetDemo(){
   if (!confirm("Reset all demo data (students, attendance, bag history) back to the start?")) return;
   try {
-    localStorage.removeItem(STUDENTS_KEY);
-    localStorage.removeItem(CHECKS_KEY);
-    localStorage.removeItem(SESSION_KEY);
-    localStorage.removeItem(SEEDED_KEY);
+    localStorage.removeItem(STORAGE.students);
+    localStorage.removeItem(STORAGE.checks);
+    localStorage.removeItem(STORAGE.session);
+    localStorage.removeItem(STORAGE.seeded);
+    localStorage.removeItem(STORAGE.attendance);
+    localStorage.removeItem(STORAGE.seededAtt);
+    localStorage.removeItem(STORAGE.teachers);
   } catch(e){}
   state.session = null;
   seedIfNeeded();
   enterApp();
 }
-
 function renderPolicyTable(){
+  var el = $("policyTable");            // the rule table now lives in the info sheet only
+  if (!el) return;
+  var order = ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
+  var rows = "";
+  order.forEach(function(cls){ var p = POLICY_LIMITS[cls]; rows += "<tr><td>Class " + cls + "</td><td>" + p.min + "–" + p.max + " kg</td><td><b>" + p.max + " kg</b></td></tr>"; });
+  el.innerHTML = rows;
+}
+function accountsTableHtml(){
+  var rows = "";
+  loadTeachers().forEach(function(t){
+    var where = t.role === "admin" ? "All sections" : t.role === "games" ? "All sections (games)" : sectionLabel(t.cls);
+    var adm = t.role === "admin" || t.role === "games" ? "any (10001–10200)"
+      : (function(){
+          var st = loadStudents().filter(function(x){ return x.sec === t.cls; });
+          return st.length ? st[0].adm + "–" + st[st.length-1].adm : "—";
+        })();
+    rows += "<tr><td><b>" + t.id + "</b></td><td>" + t.name + "</td><td>" + t.pw + "</td><td>" + where + "</td><td>" + adm + "</td></tr>";
+  });
+  return "<table><thead><tr><th>Teacher ID</th><th>Name</th><th>Password</th><th>Scope</th><th>Admission nos.</th></tr></thead><tbody>" + rows + "</tbody></table>";
+}
+function renderTeacherDemoList(){
+  var el = $("teacherList");            // the demo list now lives in the info sheet only
+  if (el) el.innerHTML = accountsTableHtml();
+}
+/* ---------- INFO PANEL ---------- */
+function renderInfoPanel(){
+  $("infoAccounts").innerHTML = accountsTableHtml();
   var order = ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
   var rows = "";
   order.forEach(function(cls){
     var p = POLICY_LIMITS[cls];
+    var used = cls === "VI" || cls === "VII" ? " (used for VI, VII)" : "";
     rows += "<tr><td>Class " + cls + "</td><td>" + p.min + "–" + p.max + " kg</td><td><b>" + p.max + " kg</b></td></tr>";
   });
-  $("policyTable").innerHTML = rows;
-  $("sampleCount").textContent = String(loadStudents().length);
+  $("infoLimits").innerHTML = rows;
+  $("infoAlertRule").innerHTML = "A student is flagged when the bag was <b>over the limit on " + ALERT_MIN_OVER +
+    " or more of the last " + ALERT_WINDOW_DAYS + " school days</b> (one record per student per day).";
+}
+function openInfo(){
+  renderInfoPanel();
+  var o = $("infoOverlay");
+  o.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  $("btnInfoClose").focus();
+}
+function closeInfo(){
+  $("infoOverlay").classList.add("hidden");
+  document.body.style.overflow = "";
+  $("btnInfo").focus();
+}
+
+function initialsOf(name){
+  var parts = String(name || "").trim().split(/\s+/);
+  return (parts[parts.length-1] || "?").charAt(0).toUpperCase();
+}
+
+function showView(view, skipHistory){
+  var s = state.session;
+  var loggedIn = !!s;
+  var prev = state.view;
+  if (!skipHistory && prev && prev !== view) viewHistory.push(prev);
+  state.view = view;
+
+  $("screen-home").classList.toggle("hidden", view !== "home");
+  $("screen-login").classList.toggle("hidden", view !== "login");
+  $("screen-kiosk").classList.toggle("hidden", view !== "bags");
+  $("screen-teacher").classList.toggle("hidden", !(view === "bags" && loggedIn && s.role === "teacher"));
+  $("screen-attendance").classList.toggle("hidden", view !== "attendance");
+  $("screen-admin").classList.toggle("hidden", view !== "admin");
+  $("backBar").classList.toggle("hidden", view === "home");
+
+  $("btnLogin").classList.toggle("hidden", loggedIn);
+  $("sessionBar").classList.toggle("hidden", !loggedIn);
+  $("homeAdmin").classList.toggle("hidden", !(loggedIn && s.role === "admin"));
+
+  if (loggedIn) $("whoName").textContent = s.name;
+
+  if (view === "bags" && loggedIn){
+    renderKioskScope(); renderKioskQueue();
+    if (s.role === "teacher"){ buildClassFilter(); renderTeacher(); }
+    if (s.role === "admin") renderAdmin();
+  } else if (view === "attendance" && loggedIn){
+    buildAttClassFilter(); renderAttendance(); renderAttSummary();
+    buildPeriodSelects(); renderPeriodCheck(); renderPeriodLog();
+  } else if (view === "admin" && loggedIn){
+    buildAdminSelects(); renderAdmin(); renderAdminAlerts();
+  }
+  renderPolicyTable();
+}
+
+function goProgram(view){
+  var s = state.session;
+  if (!s){ state.intent = view; $("loginErr").textContent = ""; showView("login"); return; }
+  if (view === "admin" && s.role !== "admin") return;
+  showView(view);
 }
 
 function enterApp(){
   var s = state.session;
-  var login = $("screen-login"), check = $("screen-check"), admin = $("screen-admin");
-  var bar = $("sessionBar"), who = $("sessionWho");
+  var av = $("avatar");
 
   if (!s){
-    login.classList.remove("hidden"); check.classList.add("hidden"); admin.classList.add("hidden");
-    bar.classList.add("hidden");
-    $("inpAdm").value = "";
-    $("loginErr").textContent = "";
-    renderPolicyTable();
+    $("whoMeta").textContent = "";
+    state.view = (state.view === "login") ? "login" : "home";
+    showView(state.view);
+    renderTeacherDemoList();
     return;
   }
-  login.classList.add("hidden");
-  bar.classList.remove("hidden");
+
+  av.className = "avatar teacher";
   if (s.role === "admin"){
-    check.classList.add("hidden");
-    admin.classList.remove("hidden");
-    who.textContent = "👩‍🏫 Logged in: Teacher / Admin";
-    renderAdmin();
+    $("whoMeta").textContent = "Admin · all sections";
+    av.textContent = "AD"; av.title = "Signed in as admin";
+  } else if (s.role === "games"){
+    $("whoMeta").textContent = "Games coach · all sections";
+    av.textContent = initialsOf(s.name); av.title = "Signed in as games coach";
   } else {
-    admin.classList.add("hidden");
-    check.classList.remove("hidden");
-    who.textContent = "🎒 " + s.name + " · Class " + s.cls + " · Roll " + s.roll;
-    openStudentScreen();
+    $("whoMeta").textContent = sectionLabel(s.sec) + " teacher";
+    av.textContent = initialsOf(s.name); av.title = "Signed in as class teacher";
   }
-  renderPolicyTable();
+
+  if (state.intent){ state.view = state.intent; state.intent = null; }
+  if (!state.view || state.view === "login" || state.view === "home"){
+    state.view = (s.role === "admin") ? "home" : "home";
+  }
+  showView(state.view);
+}
+
+/* ---------- ATTENDANCE MODULE ---------- */
+var attDraft = null;
+
+function buildAttClassFilter(){
+  var sel = $("attClass");
+  if (sel.options.length) return;
+  var opts = "";
+  SECTIONS.forEach(function(sec){ opts += '<option value="' + sec + '">' + sectionLabel(sec) + '</option>'; });
+  sel.innerHTML = opts;
+  if (state.session.role === "teacher" && state.session.sec) sel.value = state.session.sec;
+  sel.addEventListener("change", function(){ renderAttendance(); });
+}
+
+function renderAttendance(){
+  var sec = $("attClass").value || SECTIONS[0];
+  var t = todayStr();
+  $("attStamp").textContent = "Today " + t;
+  var students = loadStudents().filter(function(st){ return st.sec === sec; })
+                   .sort(function(a,b){ return a.roll - b.roll; });
+  var recs = attendanceMap(t);
+  attDraft = {};
+  var html = "";
+  students.forEach(function(st){
+    var r = recs[st.adm], present = r ? !!r.present : true;
+    attDraft[st.adm] = present;
+    html += "<div class='att-row' data-adm='" + st.adm + "'>" +
+              "<div class='att-who'><b>" + st.name + "</b>" +
+                "<span>Adm " + st.adm + " · Roll " + st.roll + "</span></div>" +
+              "<div class='toggle'>" +
+                "<button type='button' data-p='1' class='" + (present ? "on" : "") + "'>Present</button>" +
+                "<button type='button' data-p='0' class='" + (!present ? "on" : "") + "'>Absent</button>" +
+              "</div></div>";
+  });
+  $("attList").innerHTML = html || '<div class="empty">No students in this class.</div>';
+
+  var rows = $("attList").querySelectorAll(".att-row");
+  for (var i = 0; i < rows.length; i++){
+    (function(row){
+      var adm = row.getAttribute("data-adm");
+      var btns = row.querySelectorAll("button");
+      for (var j = 0; j < btns.length; j++){
+        btns[j].addEventListener("click", function(){
+          attDraft[adm] = this.getAttribute("data-p") === "1";
+          for (var k = 0; k < btns.length; k++) btns[k].classList.remove("on");
+          this.classList.add("on");
+          updateAttCount();
+        });
+      }
+    })(rows[i]);
+  }
+  $("attErr").textContent = "";
+  updateAttCount();
+}
+
+function updateAttCount(){
+  if (!attDraft) return;
+  var present = 0, total = 0;
+  Object.keys(attDraft).forEach(function(k){ total++; if (attDraft[k]) present++; });
+  $("attCount").innerHTML = "<b>" + present + "</b> present · <b>" + (total - present) + "</b> absent of " + total;
+}
+
+function saveAttendanceNow(){
+  var sec = $("attClass").value;
+  if (!attDraft) return;
+  saveRollCall(sec, attDraft, state.session.name);
+  $("attErr").textContent = "";
+  renderAttSummary();
+  var keep = $("attList").scrollTop;
+  renderAttendance();
+  $("attList").scrollTop = keep;
+  setMsg($("attErr"), "Saved — " + sectionLabel(sec) + " roll call updated.", true);
+}
+
+function markAllPresent(){
+  if (!attDraft) return;
+  Object.keys(attDraft).forEach(function(k){ attDraft[k] = true; });
+  var rows = $("attList").querySelectorAll(".att-row");
+  for (var i = 0; i < rows.length; i++){
+    var btns = rows[i].querySelectorAll("button");
+    btns[0].classList.add("on"); btns[1].classList.remove("on");
+  }
+  updateAttCount();
+}
+
+function renderAttSummary(){
+  var t = todayStr();
+  var students = loadStudents();
+  var rows = "", tot = { st: 0, p: 0, a: 0 };
+  SECTIONS.forEach(function(sec){
+    var inSec = students.filter(function(st){ return st.sec === sec; });
+    var sum = attendanceSummary(sec, t);
+    var present = sum.taken ? sum.present : inSec.length;
+    var absent = sum.taken ? sum.absent : 0;
+    tot.st += inSec.length; tot.p += present; tot.a += absent;
+    rows += "<tr><td>" + sectionLabel(sec) + "</td><td>" + inSec.length + "</td><td><b>" + present + "</b></td><td>" + absent + "</td>" +
+      "<td>" + (sum.taken ? (sum.by + " · " + sum.at) : "<span class='muted'>roll call not taken</span>") + "</td></tr>";
+  });
+  rows += "<tr><td><b>All classes</b></td><td>" + tot.st + "</td><td><b>" + tot.p + "</b></td><td>" + tot.a + "</td><td></td></tr>";
+  $("attSummary").innerHTML = "<table><thead><tr><th>Class</th><th>Students</th><th>Present</th><th>Absent</th><th>Marked by</th></tr></thead><tbody>" + rows + "</tbody></table>";
+}
+
+/* ---------- PERIOD CHECK (any subject teacher) ---------- */
+var pcDraft = null;
+var PC_REASONS = ["Not known", "Bunking", "Extra class · other teacher", "Washroom", "Sick room", "Office work"];
+
+function buildPeriodSelects(){
+  var sel = $("pcClass");
+  if (sel.options.length) return;
+  var o = "";
+  SECTIONS.forEach(function(sec){ o += '<option value="' + sec + '">' + sectionLabel(sec) + '</option>'; });
+  sel.innerHTML = o;
+  if (state.session.role === "teacher" && state.session.sec) sel.value = state.session.sec;
+
+  var p = $("pcPeriod"), po = "";
+  for (var i = 1; i <= 8; i++) po += '<option value="' + i + '">Period ' + i + '</option>';
+  p.innerHTML = po;
+
+  sel.addEventListener("change", renderPeriodCheck);
+  p.addEventListener("change", renderPeriodCheck);
+}
+
+function reasonOptions(selected){
+  return PC_REASONS.map(function(r){
+    return "<option value='" + r + "'" + (r === selected ? " selected" : "") + ">" + r + "</option>";
+  }).join("");
+}
+
+function renderPeriodCheck(){
+  var sec = $("pcClass").value || SECTIONS[0];
+  var period = $("pcPeriod").value || "1";
+  var t = todayStr();
+  var students = loadStudents().filter(function(st){ return st.sec === sec; })
+                   .sort(function(a,b){ return a.roll - b.roll; });
+  var pres = presenceMap(t);
+
+  var existing = {}, sbj = "";
+  periodRecords(t).forEach(function(r){
+    if (r.sec === sec && String(r.period) === String(period)){ existing[r.adm] = r; sbj = r.subject || ""; }
+  });
+  if (sbj) $("pcSubject").value = sbj;
+
+  pcDraft = [];
+  var html = "";
+  students.forEach(function(st){
+    if (!pres[st.adm]){
+      html += "<div class='pc-row school-absent'><div class='pc-who'><b>" + st.name + "</b>" +
+        "<span>Adm " + st.adm + " · Roll " + st.roll + " — absent in school today</span></div>" +
+        "<span class='pill grey'>Not expected</span></div>";
+      return;
+    }
+    var rec = existing[st.adm];
+    var inRoom = rec ? !!rec.inRoom : true;
+    var reason = rec ? (rec.reason || "Not known") : "Not known";
+    pcDraft.push({ adm: st.adm, inRoom: inRoom, reason: reason });
+    html += "<div class='pc-row' data-adm='" + st.adm + "'>" +
+              "<div class='pc-who'><b>" + st.name + "</b><span>Adm " + st.adm + " · Roll " + st.roll + "</span>" +
+                "<div class='pc-reason" + (inRoom ? " hidden" : "") + "'>" +
+                  "<select data-role='reason'>" + reasonOptions(reason) + "</select></div></div>" +
+              "<div class='toggle'>" +
+                "<button type='button' data-p='1' class='" + (inRoom ? "on" : "") + "'>In room</button>" +
+                "<button type='button' data-p='0' class='" + (!inRoom ? "on" : "") + "'>Missing</button>" +
+              "</div></div>";
+  });
+  $("pcList").innerHTML = html || '<div class="empty">No students in this class.</div>';
+
+  var rows = $("pcList").querySelectorAll(".pc-row[data-adm]");
+  for (var i = 0; i < rows.length; i++){
+    (function(row){
+      var adm = row.getAttribute("data-adm");
+      var btns = row.querySelectorAll(".toggle button");
+      var wrap = row.querySelector(".pc-reason");
+      var reasonSel = row.querySelector("select[data-role='reason']");
+      function setInRoom(v){
+        for (var k = 0; k < pcDraft.length; k++){ if (pcDraft[k].adm === adm) pcDraft[k].inRoom = v; }
+        btns[0].classList.toggle("on", v);
+        btns[1].classList.toggle("on", !v);
+        wrap.classList.toggle("hidden", v);
+        updatePcCount();
+      }
+      for (var j = 0; j < btns.length; j++){
+        btns[j].addEventListener("click", function(){
+          setInRoom(this.getAttribute("data-p") === "1");
+        });
+      }
+      reasonSel.addEventListener("change", function(){
+        for (var k = 0; k < pcDraft.length; k++){ if (pcDraft[k].adm === adm) pcDraft[k].reason = this.value; }
+      });
+    })(rows[i]);
+  }
+  $("pcErr").className = "err";
+  $("pcErr").textContent = "";
+  updatePcCount();
+}
+
+function updatePcCount(){
+  if (!pcDraft) return;
+  var missing = pcDraft.filter(function(m){ return !m.inRoom; }).length;
+  $("pcCount").innerHTML = "<b>" + (pcDraft.length - missing) + "</b> in room · <b>" + missing + "</b> missing of " + pcDraft.length;
+}
+
+function savePeriodCheckNow(){
+  if (!pcDraft) return;
+  var sec = $("pcClass").value, period = $("pcPeriod").value, subject = $("pcSubject").value.trim();
+  savePeriodCheck(sec, period, subject, pcDraft, state.session.name);
+  var missing = pcDraft.filter(function(m){ return !m.inRoom; }).length;
+  var inRoom = pcDraft.length - missing;
+  renderPeriodLog();
+  renderPeriodCheck();          // repaints the list, then we print the message
+  renderAttSummary();
+  setMsg($("pcErr"), "Saved — " + inRoom + " of " + pcDraft.length + " in room" +
+    (missing ? ", " + missing + " missing." : "."), true);
+}
+
+function renderPeriodLog(){
+  var t = todayStr();
+  var recs = periodRecords(t);
+  if (!recs.length){
+    $("pcLog").innerHTML = '<div class="empty">No period checks yet today.</div>';
+    return;
+  }
+  var groups = {}, order = [];
+  recs.forEach(function(r){
+    var key = r.sec + "|" + r.period + "|" + r.by + "|" + r.at;
+    if (!groups[key]){
+      groups[key] = { sec: r.sec, period: r.period, subject: r.subject, by: r.by, at: r.at, total: 0, inRoom: 0, missing: [] };
+      order.push(key);
+    }
+    var g = groups[key];
+    g.total++;
+    if (r.inRoom) g.inRoom++; else g.missing.push(r);
+  });
+  var students = loadStudents();
+  var rows = "";
+  order.forEach(function(key){
+    var g = groups[key];
+    var names = g.missing.map(function(r){
+      var st = students.filter(function(x){ return x.adm === r.adm; })[0];
+      var nm = st ? st.name : r.adm;
+      var cls = (r.reason === "Bunking") ? "reason-tag bunk" : "reason-tag";
+      return nm + " <span class='" + cls + "'>" + r.reason + "</span>";
+    }).join("<br>") || "—";
+    rows += "<tr><td>" + g.at + "</td><td>" + sectionLabel(g.sec) + "</td><td>" + g.subject + " · P" + g.period +
+      "</td><td>" + g.by + "</td><td><b>" + g.inRoom + "</b> of " + g.total + "</td><td>" + names + "</td></tr>";
+  });
+  $("pcLog").innerHTML = "<table><thead><tr><th>Time</th><th>Class</th><th>Subject · period</th><th>Teacher</th><th>In room</th><th>Missing</th></tr></thead><tbody>" + rows + "</tbody></table>";
+}
+
+/* ---------- WEIGH-IN PROGRESS (present students only) ---------- */
+function updateWeighProgress(){
+  var s = state.session;
+  if (!s) return;
+  var t = todayStr(), pres = presenceMap(t), secs = allowedSections();
+  var byAdm = {};
+  loadChecks().forEach(function(c){ if (c.date === t) byAdm[c.adm] = c; });
+  var expected = 0, done = 0;
+  loadStudents().forEach(function(st){
+    if (secs.indexOf(st.sec) === -1) return;
+    if (!pres[st.adm]) return;
+    expected++;
+    if (byAdm[st.adm]) done++;
+  });
+  var pct = expected ? Math.round(done / expected * 100) : 0;
+  $("progFill").style.width = pct + "%";
+  $("progText").textContent = done + " of " + expected + " · " + (expected - done) + " left";
+  $("weighProgress").classList.toggle("done", expected > 0 && done >= expected);
+}
+
+/* ---------- ADMIN MODULE ---------- */
+function setMsg(el, msg, ok){ el.className = ok ? "err ok" : "err"; el.textContent = msg; }
+function buildAdminSelects(){
+  var ns = $("nsSec"), nt = $("ntSec");
+  if (!ns.options.length){
+    var o = "";
+    SECTIONS.forEach(function(sec){ o += '<option value="' + sec + '">' + sectionLabel(sec) + '</option>'; });
+    ns.innerHTML = o;
+  }
+  if (!nt.options.length){
+    var o2 = "";
+    SECTIONS.forEach(function(sec){ o2 += '<option value="' + sec + '">' + sectionLabel(sec) + '</option>'; });
+    o2 += '<option value="__games">All sections — games coach</option>' +
+          '<option value="__admin">All sections — admin</option>';
+    nt.innerHTML = o2;
+  }
+}
+
+function renderAdminAlerts(){
+  $("adminAlertRule").textContent = "Rule: bag over the limit on " + ALERT_MIN_OVER +
+    " or more of the last " + ALERT_WINDOW_DAYS + " school days.";
+  var alerts = allAlerts(loadStudents());
+  var al = $("adminAlertList");
+  al.innerHTML = "";
+  if (!alerts.length){ al.innerHTML = "<li class='muted'>No repeat offenders right now.</li>"; return; }
+  $("adminAlertList").classList.add("cap");
+  var shown = alerts.slice(0, 15);
+  shown.forEach(function(a){
+    var dots = "";
+    a.records.forEach(function(r){ dots += "<span class='day-dot " + r.status + "' title='" + r.date + ": " + round1(r.bagKg) + " kg'></span>"; });
+    var li = document.createElement("li");
+    li.innerHTML = "<b>" + a.student.name + "</b> <span class='muted'>" + sectionLabel(a.student.sec) +
+      " · Adm " + a.student.adm + "</span>" +
+      " <span class='muted'>— over " + a.overs + " of last " + a.windowUsed + " days (worst " + round1(a.worstPct) + "% of limit)</span>" +
+      "<span class='days'>" + dots + "</span>";
+    al.appendChild(li);
+  });
+  if (alerts.length > shown.length){
+    var more = document.createElement("li");
+    more.className = "more";
+    more.textContent = "Showing first " + shown.length + " of " + alerts.length + " flagged students";
+    al.appendChild(more);
+  }
+}
+
+function addStudentFromForm(){
+  var name = $("nsName").value.trim(), adm = $("nsAdm").value.trim();
+  var sec = $("nsSec").value, roll = $("nsRoll").value.trim();
+  var err = $("nsErr");
+  err.textContent = "";
+  if (!name || !adm){ setMsg(err, "Enter the student's name and admission number.", false); return; }
+  if (!/^[0-9]+$/.test(adm)){ setMsg(err, "Admission number should be digits only.", false); return; }
+  var students = loadStudents();
+  if (students.some(function(st){ return st.adm === adm; })){
+    setMsg(err, "Admission number " + adm + " already exists.", false); return;
+  }
+  var inSec = students.filter(function(st){ return st.sec === sec; });
+  var nextRoll = roll || String(inSec.length + 1);
+  students.push({ adm: adm, name: name, sec: sec, cls: sectionClass(sec),
+                  roll: Number(nextRoll) || 1, present: true });
+  saveStudents(students);
+  /* new student counts as present today so the scale accepts them */
+  var recs = loadAttendance().filter(function(r){ return !(r.date === todayStr() && r.adm === adm); });
+  recs.push({ adm: adm, sec: sec, date: todayStr(), kind: "morning", present: true,
+              by: state.session.name, at: new Date().toTimeString().slice(0,5) });
+  saveAttendance(recs);
+  $("nsName").value = ""; $("nsAdm").value = ""; $("nsRoll").value = "";
+  setMsg(err, "Added " + name + " to " + sectionLabel(sec) + " (adm " + adm + ").", true);
+  renderAdmin(); renderAdminAlerts(); renderAttSummary();
+}
+
+function removeStudentByAdm(){
+  var adm = $("rmAdm").value.trim(), err = $("nsErr");
+  err.textContent = "";
+  if (!adm){ setMsg(err, "Enter the admission number to remove.", false); return; }
+  var students = loadStudents();
+  var st = students.filter(function(x){ return x.adm === adm; })[0];
+  if (!st){ setMsg(err, "No student with admission number " + adm + ".", false); return; }
+  if (!confirm("Remove " + st.name + " (adm " + adm + ") and all their records?")) return;
+  saveStudents(students.filter(function(x){ return x.adm !== adm; }));
+  saveAttendance(loadAttendance().filter(function(r){ return r.adm !== adm; }));
+  saveChecks(loadChecks().filter(function(c){ return c.adm !== adm; }));
+  $("rmAdm").value = "";
+  setMsg(err, "Removed adm " + adm + " and their records.", true);
+  renderAdmin(); renderAdminAlerts(); renderAttSummary();
+}
+
+function nextTeacherId(list){
+  var max = 0;
+  list.forEach(function(t){
+    var m = /^T(\d+)$/.exec(t.id);
+    if (m){ max = Math.max(max, Number(m[1])); }
+  });
+  return "T" + ("0" + (max + 1)).slice(-2);
+}
+
+function addTeacherFromForm(){
+  var name = $("ntName").value.trim(), idTyped = $("ntId").value.trim().toUpperCase();
+  var pw = $("ntPw").value.trim(), sec = $("ntSec").value;
+  var err = $("ntErr");
+  err.textContent = "";
+  if (!name || !pw){ setMsg(err, "Enter the teacher's name and password.", false); return; }
+  var list = loadTeachers();
+  var id = idTyped || nextTeacherId(list);
+  if (list.some(function(t){ return t.id.toLowerCase() === id.toLowerCase(); })){
+    setMsg(err, id + " is already used by another account.", false); return;
+  }
+  var role = sec === "__games" ? "games" : sec === "__admin" ? "admin" : "class";
+  list.push({ id: id, name: name, pw: pw, role: role, cls: role === "class" ? sec : null });
+  saveTeachers(list);
+  $("ntName").value = ""; $("ntId").value = ""; $("ntPw").value = "";
+  setMsg(err, "Added " + name + " (" + id + ")" +
+    (role === "class" ? " for " + sectionLabel(sec) : role === "games" ? " as games coach" : " as admin") + ".", true);
+  renderAdmin();
+}
+
+function removeTeacherById(){
+  var id = $("rmTeacher").value.trim(), err = $("ntErr");
+  err.textContent = "";
+  if (!id){ setMsg(err, "Enter the teacher ID to remove.", false); return; }
+  var list = loadTeachers();
+  var key = id.toLowerCase();
+  var t = list.filter(function(x){ return x.id.toLowerCase() === key; })[0];
+  if (!t){ setMsg(err, "No teacher with " + id + ".", false); return; }
+  if (t.role === "admin"){ setMsg(err, "An admin account cannot be removed.", false); return; }
+  if (!confirm("Remove teacher " + t.name + " (" + id + ")?")) return;
+  saveTeachers(list.filter(function(x){ return x !== t; }));
+  $("rmTeacher").value = "";
+  setMsg(err, "Removed " + t.name + " (" + t.id + ").", true);
+  renderAdmin(); if (state.view === "attendance") renderAttSummary();
+}
+
+/* ---------- BACK / HISTORY ---------- */
+var viewHistory = [];
+function goBack(){
+  var prev = viewHistory.pop();
+  showView(prev || "home", true);
+}
+
+/* ---------- FIRST-TIME GUIDE ---------- */
+var TOUR_HOME = [
+  { view: "home", el: ".home-grid", title: "Pick a program to start",
+    text: "This is the home screen. Each button opens one program. More can be added here later." },
+  { view: "home", el: '.home-card[data-view="bags"]', title: "Bag weight checker",
+    text: "Weigh a student's bag and see instantly whether it is over the class limit." },
+  { view: "home", el: '.home-card[data-view="attendance"]', title: "Attendance",
+    text: "Morning roll call, plus period checks so any teacher can see who is missing from their room." },
+  { view: "home", el: "#btnInfo", title: "The i button",
+    text: "Demo teacher IDs and passwords, the bag-weight rule, and where your data is saved." },
+];
+var TOUR = TOUR_HOME;
+var tourOpen = false, tourIndex = 0;
+
+function tourFinish(){
+  tourOpen = false;
+  $("tourLayer").classList.add("hidden");
+}
+
+function startTour(){
+  /* the last step depends on whether a teacher is already signed in */
+  TOUR = TOUR_HOME.slice();
+  if (state.session){
+    TOUR.push({ view: "home", el: "#sessionBar", title: "You are already logged in",
+      text: "Your name and class sit here — press Log out to sign in as another teacher." });
+  } else {
+    TOUR.push({ view: "login", el: "#inpTeacherId", title: "Log in to open a program",
+      text: "Use your teacher ID and password — for example T01 with kiran123. Students never log in; they only give their admission number." });
+  }
+  tourOpen = true; tourIndex = 0;
+  $("tourLayer").classList.remove("hidden");
+  renderTourStep();
+}
+
+function placeTour(){
+  var step = TOUR[tourIndex];
+  var card = $("tourCard"), spot = $("tourSpot");
+  var target = step.el ? document.querySelector(step.el) : null;
+  var pad = 5;
+  var vw = window.innerWidth, vh = window.innerHeight;
+
+  if (target && target.offsetParent !== null){
+    var r = target.getBoundingClientRect();
+    spot.style.display = "block";
+    spot.style.left = (r.left - pad) + "px";
+    spot.style.top = (r.top - pad) + "px";
+    spot.style.width = (r.width + pad*2) + "px";
+    spot.style.height = (r.height + pad*2) + "px";
+    var cw = Math.min(330, vw - 28);
+    card.style.width = cw + "px";
+    var left = Math.min(Math.max(10, r.left + r.width/2 - cw/2), vw - cw - 10);
+    var below = r.bottom + 12;
+    var top = (below + 170 < vh) ? below : Math.max(10, r.top - 190);
+    card.style.left = left + "px";
+    card.style.top = top + "px";
+    card.style.bottom = "auto";
+  } else {
+    spot.style.display = "none";
+    card.style.left = Math.max(10, (vw - 330) / 2) + "px";
+    card.style.top = (vh / 2 - 90) + "px";
+    card.style.bottom = "auto";
+  }
+}
+
+function renderTourStep(){
+  var step = TOUR[tourIndex];
+  $("tourStep").textContent = "Step " + (tourIndex + 1) + " of " + TOUR.length;
+  $("tourTitle").textContent = step.title;
+  $("tourText").textContent = step.text;
+  $("tourBack").classList.toggle("hidden", tourIndex === 0);
+  $("tourNext").textContent = (tourIndex === TOUR.length - 1) ? "Finish" : "Next";
+
+  if (step.view && state.view !== step.view) showView(step.view, true);
+  /* one frame so the target is laid out, then position the spotlight and card */
+  requestAnimationFrame(function(){ requestAnimationFrame(placeTour); });
+}
+
+function tourNext(){
+  if (tourIndex >= TOUR.length - 1){ tourFinish(); return; }
+  tourIndex++;
+  renderTourStep();
+}
+function tourPrev(){
+  if (tourIndex === 0) return;
+  tourIndex--;
+  renderTourStep();
 }
 
 document.addEventListener("DOMContentLoaded", function(){
   getAdminKey();
   seedIfNeeded();
 
-  $("btnLogin").addEventListener("click", onLogin);
-  $("inpAdm").addEventListener("keydown", function(e){ if (e.key === "Enter") onLogin(); });
+  $("btnTeacherLogin").addEventListener("click", onTeacherLogin);
+  $("inpTeacherPw").addEventListener("keydown", function(e){ if (e.key === "Enter") onTeacherLogin(); });
+  $("inpTeacherId").addEventListener("keydown", function(e){ if (e.key === "Enter") $("inpTeacherPw").focus(); });
   $("btnLogout").addEventListener("click", logout);
-  $("btnNotMe").addEventListener("click", logout);
+  $("btnReset").addEventListener("click", resetDemo);
+
+  var cards = document.querySelectorAll(".home-card");
+  for (var ci = 0; ci < cards.length; ci++){
+    cards[ci].addEventListener("click", function(){ goProgram(this.getAttribute("data-view")); });
+  }
+  var footLinks = document.querySelectorAll(".foot-link");
+  for (var fi = 0; fi < footLinks.length; fi++){
+    footLinks[fi].addEventListener("click", function(e){
+      e.preventDefault();
+      goProgram(this.getAttribute("data-view"));
+    });
+  }
+  $("footInfoLink").addEventListener("click", function(e){ e.preventDefault(); openInfo(); });
+
+  $("btnHome").addEventListener("click", goBack);
+  $("btnTour").addEventListener("click", startTour);
+  $("tourNext").addEventListener("click", tourNext);
+  $("tourBack").addEventListener("click", tourPrev);
+  $("tourSkip").addEventListener("click", tourFinish);
+  window.addEventListener("resize", function(){ if (tourOpen) placeTour(); });
+  document.addEventListener("keydown", function(e){
+    if (!tourOpen) return;
+    if (e.key === "Escape") tourFinish();
+    if (e.key === "Enter") tourNext();
+  });
+  $("btnLogin").addEventListener("click", function(){ state.intent = null; $("loginErr").textContent = ""; showView("login"); });
+  $("btnSavePc").addEventListener("click", savePeriodCheckNow);
+
+  $("btnAllPresent").addEventListener("click", markAllPresent);
+  $("btnSaveAtt").addEventListener("click", saveAttendanceNow);
+
+  $("btnGoogle").addEventListener("click", function(){
+    $("loginErr").textContent = "";
+    $("googleNote").innerHTML = "Google sign-in is not connected yet. It needs the school's Google Workspace admin " +
+      "to register this site. Until then, log in with your teacher ID above.";
+    $("googleNote").classList.add("warn");
+  });
+
+  $("btnAddStudent").addEventListener("click", addStudentFromForm);
+  $("btnRemoveStudent").addEventListener("click", removeStudentByAdm);
+  $("btnAddTeacher").addEventListener("click", addTeacherFromForm);
+  $("btnRemoveTeacher").addEventListener("click", removeTeacherById);
+
+  $("btnInfo").addEventListener("click", openInfo);
+  $("btnInfoClose").addEventListener("click", closeInfo);
+  $("btnInfoClose2").addEventListener("click", closeInfo);
+  $("infoOverlay").addEventListener("click", function(e){ if (e.target === this) closeInfo(); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && !$("infoOverlay").classList.contains("hidden")) closeInfo();
+  });
+
+  $("inpAdm").addEventListener("input", lookupStudent);
+  $("inpAdm").addEventListener("change", lookupStudent);
   $("btnCheck").addEventListener("click", onCheck);
   $("inpBag").addEventListener("keydown", function(e){ if (e.key === "Enter") onCheck(); });
 
-  $("admClass").addEventListener("change", renderAdmin);
+  $("admClass").addEventListener("change", renderTeacher);
   $("btnCsv").addEventListener("click", exportTodayCsv);
   $("btnCsvAll").addEventListener("click", exportHistoryCsv);
-  $("btnReset").addEventListener("click", resetDemo);
 
-  var fbtns = document.querySelectorAll(".mini-tabs button");
+  var fbtns = document.querySelectorAll("#screen-teacher .mini-tabs button");
   for (var i = 0; i < fbtns.length; i++){
     fbtns[i].addEventListener("click", function(){
       for (var j = 0; j < fbtns.length; j++) fbtns[j].classList.remove("active");
       this.classList.add("active");
       adminFilter = this.getAttribute("data-filter");
-      renderAdmin();
+      renderTeacher();
     });
   }
 
   state.session = getSession();
   enterApp();
+
+  /* the guide opens on every visit; "Skip guide" closes the whole thing */
+  startTour();
 });
+
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a66add9b0cc80d2a',t:'MTc5NjcyMzQyNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a66add9b0cc80d2a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6c6e4d5bfdf3fea',t:'MTc5NzY4ODQxMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6c6e4d5bfdf3fea',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

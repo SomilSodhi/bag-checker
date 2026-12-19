@@ -35,6 +35,7 @@
     --rule:rgba(16,32,58,.14); --rule-2:rgba(16,32,58,.30);
     --accent:#013165; --accent-wash:rgba(1,49,101,.07);
     --gold:#f9b60e; --gold-deep:#e9a205; --gold-soft:#f8ce5c; --gold-ink:#221803;
+    --flash:rgba(249,182,14,.40);
     --band:#013165; --band-ink:#ffffff; --band-muted:rgba(255,255,255,.74); --band-rule:rgba(255,255,255,.22);
     --cta:#f9b60e; --cta-hover:#e9a205; --cta-ink:#221803;
     --solid:#10203a; --foot:#071f39;
@@ -52,6 +53,7 @@
     --rule:rgba(255,255,255,.15); --rule-2:rgba(255,255,255,.32);
     --accent:#8fb6e8; --accent-wash:rgba(143,182,232,.14);
     --gold:#ffc42e; --gold-deep:#ffd15c; --gold-soft:#8a6a16; --gold-ink:#1a1200;
+    --flash:rgba(255,196,46,.24);
     --band:#05101f; --band-ink:#ffffff; --band-muted:rgba(255,255,255,.66); --band-rule:rgba(255,255,255,.16);
     --cta:#ffc42e; --cta-hover:#ffd15c; --cta-ink:#1a1200;
     --solid:#e8eef6; --foot:#03080f;
@@ -588,9 +590,34 @@
     .chat-panel{right:10px; left:10px; width:auto; max-width:none; bottom:70px; max-height:66vh}
     .chat-fab{right:12px; bottom:12px}
   }
+  /* ---------- 19. MOTION: arrivals, feedback, one live dot ---------- */
+  @keyframes rise{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+  @keyframes edgePulse{from{box-shadow:inset 0 0 0 2px var(--signal)} to{box-shadow:inset 0 0 0 0 rgba(0,0,0,0)}}
+  @keyframes rowFlash{from{background:var(--flash)} to{background:transparent}}
+  @keyframes liveTickle{0%,100%{opacity:.28} 50%{opacity:1}}
+
+  .rise{animation:rise .45s cubic-bezier(.22,1,.36,1) both}
+  .verdict.edged{animation:edgePulse .24s ease-out 1}
+  .table-wrap tr.flash td{animation:rowFlash .9s ease-out 1}
+  .livedot{display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:7px;
+    vertical-align:1px; background:var(--gold-deep); animation:liveTickle 2.4s ease-in-out infinite}
+  .gauge-fill, .progress-track i{transition:width .35s cubic-bezier(.22,1,.36,1)}
+  .btn, .signin, .home-card, .chip, .backarrow, .tour-skip{transition:background .16s ease,
+    border-color .16s ease, color .16s ease, transform .16s ease, box-shadow .16s ease}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  @media(hover:hover) and (pointer:fine){
+    .btn:hover, .signin:hover, .backarrow:hover, .chip:hover{transform:translateY(-1px)}
+    .btn:active, .signin:active, .backarrow:active, .chip:active{transform:translateY(0)}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .rise, .verdict.edged, .table-wrap tr.flash td, .livedot{animation:none !important}
+    .gauge-fill, .progress-track i{transition:none}
+  }
+
   @media print{ .chat-fab,.chat-panel,.page-waves{display:none !important} }
 
   @media print{
+    *,*::before,*::after{animation:none !important; transition:none !important}
     :root,[data-theme="dark"]{ --paper:#fff; --panel:#fff; --card:#fff; --card-2:#fff;
       --ink:#111; --ink-2:#333; --ink-3:#555; --rule:rgba(0,0,0,.2); --rule-2:rgba(0,0,0,.4);
       --accent:#013165; --cta:#eee; --cta-ink:#111; --solid:#111;
@@ -863,7 +890,7 @@
     <div class="panel">
       <div class="panel-head">
         <h2 class="panel-title">Today's line-up</h2>
-        <p class="panel-note">Waiting → weighed, in roll order</p>
+        <p class="panel-note"><i class="livedot" aria-hidden="true"></i>Waiting → weighed, in roll order</p>
       </div>
       <div class="panel-body">
         <div id="kioskQueue" class="table-wrap cap"></div>
@@ -1074,7 +1101,7 @@
         <ul>
           <li><a href="tel:+911722791496">0172-2791496</a></li>
           <li><a href="tel:+911722792433">0172-2792433</a></li>
-          <li><a href="/cdn-cgi/l/email-protection#d2b9b0b6b3a4e592b5bfb3bbbefcb1bdbf"><span class="__cf_email__" data-cfemail="9df6fff9fcebaaddfaf0fcf4f1b3fef2f0">[email&#160;protected]</span></a></li>
+          <li><a href="/cdn-cgi/l/email-protection#563d343237206116313b373f3a7835393b"><span class="__cf_email__" data-cfemail="107b727471662750777d71797c3e737f7d">[email&#160;protected]</span></a></li>
           <li><a href="https://kbdav.org/" target="_blank" rel="noopener">kbdav.org</a></li>
         </ul>
       </div>
@@ -1668,10 +1695,13 @@ function onCheck(){
     by: state.session ? state.session.name : "", byId: state.session ? state.session.id : ""
   });
   saveChecks(checks);
+  justSavedAdm = st.adm;
+  setTimeout(function(){ justSavedAdm = null; }, 1500);
 
   showVerdict(status, bagKg, limit, pct, st);
   renderKioskQueue();
   if (state.session.role === "admin") renderAdmin();
+  else renderTeacher();                    /* keep the teacher's counters honest after a save */
 
   // kiosk reset: clear for next student, keep the verdict visible
   $("inpAdm").value = "";
@@ -1701,9 +1731,16 @@ function showVerdict(status, bagKg, limit, pct, st){
   var g = $("gaugeFill");
   if (g){
     var shown = Math.min(pct, 130);
+    var target = (shown / 130 * 100).toFixed(2) + "%";
     g.className = "gauge-fill " + status;
-    g.style.width = (shown / 130 * 100).toFixed(2) + "%";
+    g.style.width = "0%";
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){ g.style.width = target; });
+    });
   }
+  countUp($("vPct"), pct, function(v){ return round1(v) + "%"; }, 450);
+  if (status === "over") restartClass(v, "edged", 320);
+  else v.classList.remove("edged");
   var tips = status === "over" ? TIPS_OVER : (status === "near" ? TIPS_NEAR : []);
   var ul = $("vTips"); ul.innerHTML = "";
   for (var i = 0; i < tips.length; i++){ var li = document.createElement("li"); li.textContent = tips[i]; ul.appendChild(li); }
@@ -1723,7 +1760,8 @@ function renderKioskQueue(){
     var statusCell = !pres[st.adm] ? "<span class='pill grey'>Absent</span>"
       : !c ? "<span class='pill grey'>Waiting</span>"
       : "<span class='pill " + c.status + "'>" + (c.status==="safe"?"OK":c.status==="near"?"Close":"Over") + "</span>";
-    rows += "<tr><td>" + st.adm + "</td><td>" + st.name + "</td><td>" + sectionLabel(st.sec) + "</td><td>" + st.roll + "</td>" +
+    var flash = (st.adm === justSavedAdm) ? " class='flash'" : "";
+    rows += "<tr" + flash + "><td>" + st.adm + "</td><td>" + st.name + "</td><td>" + sectionLabel(st.sec) + "</td><td>" + st.roll + "</td>" +
       "<td>" + (c ? round1(c.bagKg) + " kg" : "—") + "</td><td>" + (c ? round1(c.pct) + "%" : "—") + "</td><td>" + statusCell + "</td></tr>";
   });
   $("kioskQueue").innerHTML = rows
@@ -1822,7 +1860,8 @@ function renderHistory(){
 
   var shown = rows.slice(0, HIST_CAP);
   var body = shown.map(function(c){
-    return "<tr class='" + (c.date === today ? "today" : "") + "'>" +
+    return "<tr class='" + (c.date === today ? "today" : "") +
+      (c.adm === justSavedAdm && c.date === today ? " flash" : "") + "'>" +
       "<td class='h-date'>" + prettyDate(c.date) + "</td>" +
       "<td class='h-adm'><b>" + c.adm + "</b></td>" +
       "<td class='h-name'>" + c.name + "</td>" +
@@ -1875,10 +1914,11 @@ function renderTeacher(){
   overToday.sort(function(a,b){ return b.pct - a.pct; });
   var alerts = allAlerts(scope);
 
-  $("kPresent").textContent = present.length;
-  $("kWeighed").textContent = weighed;
-  $("kMissing").textContent = missing.length;
-  $("kOver").textContent = overToday.length;
+  var num = function(v){ return String(Math.round(v)); };
+  countUp($("kPresent"), present.length, num, 350);
+  countUp($("kWeighed"), weighed, num, 350);
+  countUp($("kMissing"), missing.length, num, 350);
+  countUp($("kOver"), overToday.length, num, 350);
 
   $("alertRuleText").textContent = "Rule: bag over the limit on " + ALERT_MIN_OVER + " or more of the last " + ALERT_WINDOW_DAYS + " school days → teacher is notified.";
   var al = $("alertList"); al.innerHTML = "";
@@ -2100,6 +2140,43 @@ function initialsOf(name){
   return (parts[parts.length-1] || "?").charAt(0).toUpperCase();
 }
 
+/* ---------- motion: arrivals in .45s, feedback flashes, one live dot ---------- */
+var MOTION_OK = true;
+try { MOTION_OK = !window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e){}
+var justSavedAdm = null;
+
+function restartClass(el, cls, ms){
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;                     /* force a reflow so the animation replays */
+  el.classList.add(cls);
+  if (ms) setTimeout(function(){ el.classList.remove(cls); }, ms);
+}
+function staggerPanels(sec){
+  if (!MOTION_OK || !sec || !sec.querySelectorAll) return;
+  var els = sec.querySelectorAll(".panel, .home-card");
+  var n = Math.min(els.length, 4);
+  for (var i = 0; i < n; i++){
+    els[i].style.animationDelay = (i * 60) + "ms";
+    restartClass(els[i], "rise", 0);
+  }
+}
+function countUp(el, to, fmt, dur){
+  if (!el) return;
+  if (!MOTION_OK){ el.textContent = fmt(to); el._count = to; return; }
+  var from = (typeof el._count === "number") ? el._count : 0;
+  el._count = to;
+  if (el._raf) cancelAnimationFrame(el._raf);
+  var t0 = performance.now(), ms = dur || 380;
+  function step(now){
+    var p = Math.min(1, (now - t0) / ms);
+    var e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(from + (to - from) * e);
+    if (p < 1) el._raf = requestAnimationFrame(step);
+  }
+  el._raf = requestAnimationFrame(step);
+}
+
 function showView(view, skipHistory){
   var s = state.session;
   var loggedIn = !!s;
@@ -2133,6 +2210,15 @@ function showView(view, skipHistory){
   }
   renderPolicyTable();
   queueWaves();
+  staggerVisible();
+}
+
+function staggerVisible(){
+  var ids = ["screen-home","screen-login","screen-kiosk","screen-teacher","screen-attendance","screen-admin"];
+  for (var i = 0; i < ids.length; i++){
+    var el = $(ids[i]);
+    if (el && !el.classList.contains("hidden")) staggerPanels(el);
+  }
 }
 
 function goProgram(view){
@@ -2436,7 +2522,10 @@ function updateWeighProgress(){
   });
   var pct = expected ? Math.round(done / expected * 100) : 0;
   $("progFill").style.width = pct + "%";
-  $("progText").textContent = done + " of " + expected + " · " + (expected - done) + " left";
+  countUp($("progText"), done, function(v){
+    var d = Math.round(v);
+    return d + " of " + expected + " · " + (expected - d) + " left";
+  }, 360);
   $("weighProgress").classList.toggle("done", expected > 0 && done >= expected);
 }
 
@@ -2656,6 +2745,7 @@ function renderTourStep(){
   if (step.view && state.view !== step.view) showView(step.view, true);
   /* one frame so the target is laid out, then position the spotlight and card */
   requestAnimationFrame(function(){ requestAnimationFrame(placeTour); });
+  setTimeout(placeTour, 520);               /* panels finish rising at ~.45s */
 }
 
 function tourNext(){
@@ -3061,6 +3151,6 @@ function initChat(){
 });
 
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6c7fa89fad7b269',t:'MTc5NzY5OTc4NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6c7fa89fad7b269',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6c80439ef71b269',t:'MTc5NzcwMDE4Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6c80439ef71b269',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>

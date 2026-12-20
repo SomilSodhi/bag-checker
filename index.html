@@ -14,7 +14,7 @@
 /* runs before the page paints, so dark mode never flashes white */
 (function(){
   try{
-    var t = Store.get("bagChecks.theme.v1");
+    var t = localStorage.getItem("bagChecks.theme.v1");
     if (!t) t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", t);
   }catch(e){ document.documentElement.setAttribute("data-theme","light"); }
@@ -151,6 +151,7 @@
   }
   @media(max-width:430px){ .sub-lead{display:none} }
   h1{margin:0; font-family:var(--serif); font-weight:600; color:var(--ink)}
+  .infobtn.backtop{display:none}    /* the header back button is a phone-only control */
   .infobtn{width:24px; height:24px; flex:0 0 24px; padding:0; border:1px solid var(--rule-2);
     background:transparent; color:var(--accent); border-radius:0; cursor:pointer;
     font-family:var(--mono); font-size:10px; font-weight:500; font-style:normal;
@@ -350,24 +351,9 @@
   .table-wrap.hist .near{color:var(--amber); font-weight:600}
   .table-wrap.hist .safe{color:var(--green)}
   .table-wrap.hist .h-extra{display:none}
-  @media(max-width:760px){
-    .table-wrap.hist{overflow:visible}
-    .table-wrap.hist table,.table-wrap.hist thead,.table-wrap.hist tbody,.table-wrap.hist tr,.table-wrap.hist td{display:block}
-    .table-wrap.hist thead{display:none}
-    .table-wrap.hist tr{display:grid; grid-template-columns:1fr auto; column-gap:12px; align-items:baseline;
-      padding:10px 0; border-bottom:1px solid var(--rule); background:none !important}
-    .table-wrap.hist td{border:0; padding:0}
-    .table-wrap.hist .h-date{grid-column:1/-1; font-family:var(--mono); font-size:8.5px; letter-spacing:.1em;
-      text-transform:uppercase; color:var(--ink-3); margin-bottom:3px}
-    .table-wrap.hist .h-name{grid-column:1; font-weight:600; font-size:13.5px}
-    .table-wrap.hist .h-result{grid-column:2; text-align:right; font-weight:600; font-size:12px}
-    .table-wrap.hist .h-bag{grid-column:1; font-size:12px; color:var(--ink-2); margin-top:3px}
-    .table-wrap.hist .h-extra{grid-column:1/-1; display:block; font-size:10.5px; color:var(--ink-3); margin-top:2px}
-    .table-wrap.hist .h-adm,.table-wrap.hist .h-class,.table-wrap.hist .h-limit,
-    .table-wrap.hist .h-pct,.table-wrap.hist .h-by{display:none}
-    .table-wrap.hist tr.today{background:var(--accent-wash) !important; padding-left:8px; padding-right:8px}
-    .table-wrap.hist td{background:none !important}
-  }
+  /* (the old hand-made history layout for small screens is replaced by
+     the card layout in the PHONE block at the end of this stylesheet) */
+
   .table-wrap.cap{max-height:352px; overflow-y:auto}
   .table-wrap.cap thead th{position:sticky; top:0; background:var(--card); z-index:1}
   table{width:100%; border-collapse:collapse; font-size:12.5px}
@@ -650,6 +636,9 @@
   @keyframes chatIn{ from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
   .chat-head{display:flex; align-items:center; gap:9px; padding:10px 12px; border-bottom:1px solid var(--rule);
     background:var(--card-2)}
+  /* the × inside the head: shown on phones, where the panel covers the round button */
+  .chat-x{display:none; margin-left:auto; width:34px; height:34px; align-items:center; justify-content:center;
+    border:1px solid var(--rule-2); background:transparent; color:var(--ink); font-size:14px; cursor:pointer}
   .chat-head b{font-family:var(--mono); font-size:8.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--ink)}
   .chat-head span{margin-left:auto; font-family:var(--mono); font-size:8px; letter-spacing:.1em;
     text-transform:uppercase; color:var(--ink-3)}
@@ -854,6 +843,240 @@
   @media(prefers-reduced-motion:reduce){
     .par-kid, .login-tab, .info-sec summary::after{transition:none !important}
   }
+
+/* =====================================================================
+   PHONE LAYOUT  (<= 760px) — added v38
+   Same file, same markup, same JavaScript. Nothing above this line changes
+   on a laptop; below it, columns fold into one, small print grows to phone
+   size, tap targets reach 46px, and every wide table turns into one card per
+   row (the labels come from the table headings, added by labelTables()).
+   ===================================================================== */
+@media (max-width:760px), ((hover:none) and (pointer:coarse) and (max-width:1000px)){
+
+  /* ---- 1. type and tap targets ---- */
+  body{font-size:15px; line-height:1.55}
+  main{padding:14px 13px 10px; min-height:auto}
+  h1,h2,h3{overflow-wrap:anywhere}
+  input,select,textarea{font-size:16px; min-height:48px; padding:12px 13px}
+  label{font-size:10.5px; letter-spacing:.12em; margin-bottom:6px}
+  .btn{min-height:48px; font-size:11.5px; letter-spacing:.13em; padding:13px 16px}
+  .btn.small{min-height:42px; font-size:10.5px}
+  .note,.panel-note{font-size:13px; line-height:1.6}
+  .err{font-size:13px}
+
+  /* ---- 2. header: crest + name on one line, tools on the next ---- */
+  header.sheet .inner{padding:8px 13px 9px}
+  .mast{grid-template-columns:34px minmax(0,1fr); gap:7px 10px; padding-top:0; align-items:center}
+  .crest{width:34px; height:34px; flex-basis:34px}
+  .mast h1{font-size:1rem; letter-spacing:.055em; line-height:1.1;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .mast-sub{font-size:8.5px; letter-spacing:.06em; gap:7px; margin-top:2px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block}
+  .sub-lead,.mast-tag{display:none}
+  .mast .tools{grid-column:1 / -1; justify-self:stretch; display:flex; align-items:center;
+    justify-content:flex-end; gap:7px; flex-wrap:nowrap}
+  .account{width:auto; margin-left:0; gap:8px; min-width:0}
+  .who-wrap{min-width:0; max-width:150px}
+  .who-line1{font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .who-line2{font-size:8px; letter-spacing:.08em}
+  .avatar{width:26px; height:26px; flex-basis:26px}
+  .infobtn{width:34px; height:34px; flex-basis:34px; font-size:12px}
+  .signin{min-height:34px; padding:8px 12px; font-size:9.5px; flex:0 0 auto}
+
+  /* ---- back button in the header + a header that steps out of the way ---- */
+  header.sheet{transition:transform .22s ease}
+  header.sheet.head-away{transform:translateY(-100%)}
+  .toolbar.sections{transition:top .22s ease}
+  body.head-away .toolbar.sections{top:8px}
+  .backtop{order:-1; margin-right:auto; font-size:15px; line-height:1}
+  .mast.has-back .infobtn.backtop{display:inline-flex; align-items:center; justify-content:center}
+
+  /* ---- 3. hero: no seal, headline fits ---- */
+  .hero{grid-template-columns:1fr; gap:0; padding:8px 0 18px}
+  .seal-wrap{display:none}
+  .hero-eyebrow{font-size:8px; letter-spacing:.2em; margin:0 0 10px}
+  .hero-title{font-size:clamp(2.35rem,11.5vw,3.3rem); line-height:.98}
+  .hero-flourish{max-width:190px}
+  .hero-sub{font-size:15px; line-height:1.55; margin-top:12px}
+  .hero-programs-label{font-size:9px; letter-spacing:.2em}
+  .home-grid{grid-template-columns:1fr; gap:12px}
+  .home-card{padding:19px 17px 17px}
+  .home-card b{font-size:1.28rem}
+  .home-card span{font-size:13.5px; line-height:1.5}
+  .home-card i{font-size:9.5px}
+
+  /* ---- 4. panels ---- */
+  .panel{margin-bottom:12px}
+  .panel-head{padding:13px 15px; flex-direction:column; align-items:flex-start; gap:3px}
+  .panel-title{font-size:1.18rem; gap:9px}
+  .panel-note{margin:0; text-align:left; font-size:12px}
+  .panel-body{padding:14px 15px}
+
+  /* ---- 5. toolbars and pickers: label above control ---- */
+  .toolbar{flex-direction:column; align-items:stretch; gap:9px; padding:12px}
+  .toolbar label{font-size:10px}
+  .toolbar select,.toolbar input{width:100%}
+  .toolbar .spacer{display:none}
+  .toolbar .stamp{font-size:10px; letter-spacing:.1em}
+  .toolbar .btn{width:100%}
+  .toolbar .filters{display:grid; grid-template-columns:1fr 1fr; gap:9px}
+
+  /* ---- 6. weigh-in kiosk ---- */
+  .kiosk-input,.kiosk-actions{grid-template-columns:1fr !important}
+  .figures{grid-template-columns:1fr 1fr}
+  .figures > div{padding:11px 12px 6px}
+  .readouts{grid-template-columns:1fr 1fr}
+  .readout{padding:12px 13px}
+  .readout b{font-size:1.7rem}
+
+  /* ---- 7. attendance list ---- */
+  .att-list{max-height:none}
+  .att-row{padding:11px 2px; gap:12px}
+  .att-who b{font-size:14.5px}
+  .att-who span{font-size:11.5px}
+  .att-row input[type=checkbox],.att-toggle{transform:scale(1.15)}
+
+  /* ---- 8. the once-squashed tables: one card per row ---- */
+  .table-wrap{overflow:visible}
+  table.cards{display:block; width:100%; border:0; font-size:14px}
+  table.cards thead{display:none}
+  table.cards tbody{display:block}
+  table.cards tr{display:flex; flex-direction:column;
+    background:var(--card); border:1px solid var(--rule); border-left:3px solid var(--rule-2);
+    margin:0 0 10px; padding:6px 13px 9px; box-shadow:0 1px 0 rgba(1,20,40,.03)}
+  table.cards tr.today{border-left-color:var(--gold); background:var(--accent-wash)}
+  table.cards tr.flash{border-left-color:var(--gold)}
+  table.cards td{display:grid; grid-template-columns:34% 1fr; align-items:baseline; gap:10px;
+    border:0; padding:6px 0; text-align:right; white-space:normal}
+  table.cards td + td{border-top:1px dotted var(--rule)}
+  table.cards td::before{content:attr(data-label); text-align:left; font-family:var(--mono);
+    font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-3);
+    line-height:1.7; overflow-wrap:anywhere}
+  /* the name is the card's heading */
+  table.cards td[data-label="Name"]{display:block; order:-2; text-align:left;
+    font-family:var(--sans); font-size:15.5px; font-weight:600; color:var(--ink);
+    padding:4px 0 2px; border-top:0}
+  table.cards td[data-label="Name"]::before{display:none}
+  table.cards td[data-label="Adm"]{display:block; order:-1; text-align:left; border-top:0;
+    padding:0 0 4px; font-size:12.5px; color:var(--ink-3)}
+  table.cards td[data-label="Adm"]::before{display:none}
+  table.cards td[data-label=""]{display:none}
+  table.cards td.h-extra{display:block; text-align:left; font-size:12.5px; color:var(--ink-3);
+    padding:6px 0 0; border-top:1px dotted var(--rule)}
+  table.cards td.h-extra::before{display:none}
+  table.cards td.h-by,table.cards td.h-limit{display:none}
+  table.cards .history-strip{display:flex; justify-content:flex-end; gap:4px}
+  table.cards td .pill, table.cards td .status-pill, table.cards td > span.pill{justify-self:end}
+  table.cards td.muted{color:var(--ink-3)}
+  table.cards td[data-label="Roll"]{display:none}
+  /* empty one-cell "nothing here" rows stay a simple line */
+  table.cards td.muted:only-child{display:block; text-align:left; font-size:13px}
+  table.cards td.muted:only-child::before{display:none}
+
+  /* ---- 9. chat becomes a full-width sheet ---- */
+  .chat-panel{left:0; right:0; bottom:0; width:100%; max-width:none;
+    max-height:82vh; border-left:0; border-right:0; border-bottom:0}
+  .chat-log{padding:14px 14px 18px}
+  .msg{font-size:14px}
+  .chat-chips{gap:7px; padding-bottom:6px}
+  .chat-chips button{font-size:11px; padding:9px 11px; min-height:38px}
+  .chat-fab-wrap{right:14px; bottom:14px}
+  .chat-fab{width:52px; height:52px}
+  .chat-x{display:inline-flex}
+  .chat-fab[aria-expanded="true"]{display:none}
+  .chat-input{font-size:16px}
+
+  /* ---- 10. info sheet fills the screen ---- */
+  .overlay{padding:0; align-items:stretch}
+  .modal{max-width:none; width:100%; min-height:100dvh; border:0; border-left:0; border-right:0;
+    display:flex; flex-direction:column}
+  .modal-head{position:sticky; top:0; z-index:2}
+  .modal-body{padding:14px; overflow-y:auto; -webkit-overflow-scrolling:touch}
+  .modal-body h3{font-size:11px}
+  .info-sec summary{font-size:10.5px; padding:15px 34px 15px 0}
+  .info-body{padding:0 0 14px}
+  .kv{font-size:13.5px; line-height:1.6}
+
+  /* ---- 11. footer ---- */
+  .foot-top{grid-template-columns:1fr; gap:20px}
+  .foot-lbl{font-size:9px}
+  .foot-legal,.foot-meta dt,.foot-meta dd{font-size:11.5px}
+
+  /* ---- 12. guide sits at the bottom, full width ---- */
+  .tour-card{left:12px !important; right:12px; bottom:12px !important; max-width:none;
+    max-height:calc(100dvh - 24px); overflow-y:auto}
+  .tour-title{font-size:1.05rem}
+  .tour-text{font-size:13.5px}
+  .tour-btns{gap:8px}
+  .tour-btns .btn{min-height:44px; flex:1 1 auto}
+}
+
+/* a foldable opened, or a small tablet, held in the hand: cards go two-up so
+   a 700–900 px screen is not one very long ribbon of single cards */
+@media (min-width:640px) and (max-width:1000px) and (hover:none) and (pointer:coarse),
+       (min-width:640px) and (max-width:760px){
+  table.cards tbody{display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:start}
+  table.cards tr{margin:0}
+  .home-grid{grid-template-columns:1fr 1fr}
+  .figures{grid-template-columns:repeat(4,1fr)}
+  .readouts{grid-template-columns:repeat(4,1fr)}
+}
+
+/* short screen — a phone on its side, a flip half-open, a fold in laptop posture:
+   the same layout, but folded into two columns to use the width */
+@media (max-height:520px) and (min-width:560px) and (max-width:1024px){
+  header.sheet .inner{padding:6px 12px 7px}
+  .mast h1{font-size:.95rem}
+  .mast-sub{font-size:8px}
+  .hero{padding:2px 0 10px}
+  .hero-eyebrow{display:none}
+  .hero-title{font-size:2rem}
+  .hero-sub{display:none}
+  .home-grid{grid-template-columns:1fr 1fr; gap:10px}
+  .home-card{padding:14px 15px}
+  .home-card span{display:none}
+  table.cards tbody{display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:start}
+  table.cards tr{margin:0}
+  .figures{grid-template-columns:repeat(4,1fr)}
+  .readouts{grid-template-columns:1fr 1fr}
+  .modal{min-height:0; height:auto; max-height:100dvh}
+  .chat-panel{max-height:100dvh}
+  .att-list{max-height:52vh}
+}
+
+/* cover screens on a flip phone — under 300 px wide, nothing may wrap sideways */
+@media (max-width:300px){
+  main{padding:11px 10px 8px}
+  .mast h1{font-size:.86rem; letter-spacing:.03em}
+  .mast-sub{font-size:7.5px}
+  .crest{width:30px; height:30px; flex-basis:30px}
+  .hero-title{font-size:1.95rem}
+  .hero-sub{font-size:13.5px}
+  .home-card{padding:15px 13px 13px}
+  .panel-body{padding:12px}
+  .panel-head{padding:11px 12px}
+  .panel-title{font-size:1.05rem}
+  table.cards td{grid-template-columns:45% 1fr}
+  table.cards tr{padding:5px 10px 7px}
+  .btn{font-size:11px; letter-spacing:.1em}
+  .infobtn{width:31px; height:31px; flex-basis:31px}
+  .signin{padding:7px 10px; font-size:9px}
+  .mast .tools{flex-wrap:wrap; gap:6px}
+  .who-wrap{display:none}          /* the avatar still says who is signed in */
+}
+
+@media (max-width:430px){
+  .hero-title{font-size:2.25rem}
+  .readouts{grid-template-columns:1fr}
+  .figures{grid-template-columns:1fr}
+  .toolbar .filters{grid-template-columns:1fr}
+  table.cards td{grid-template-columns:40% 1fr}
+}
+
+
+/* a control that cannot be used until the database answers (db.js not configured) */
+.btn:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.35)}
+.btn:disabled:hover{transform:none;box-shadow:none}
 </style>
 </head>
 <body>
@@ -870,6 +1093,9 @@
         </p>
       </div>
       <div class="tools">
+        <button class="infobtn backtop" id="btnBackTop" type="button" aria-label="Back" title="Back">
+          <span aria-hidden="true">←</span>
+        </button>
         <button class="infobtn" id="btnInfo" type="button" title="Logins &amp; rules" aria-label="Information: teacher logins and rules">i</button>
         <button class="infobtn" id="btnTour" type="button" title="Show the guide again" aria-label="Show the guide again">?</button>
         <button class="infobtn themebtn" id="btnTheme" type="button" aria-pressed="false" title="Dark mode" aria-label="Switch between light and dark">
@@ -981,9 +1207,9 @@
       </div>
       <div class="panel-body">
         <p class="note demo-note" id="demoNotice"><b>Prototype — sample data only.</b>
-          Every student, teacher and bag weight here is made up, and is saved in this browser only.
-          These logins are a demo, not real security: there is no server, no network call and no real
-          student record anywhere. Real use needs server-side logins, HTTPS and role-based access first.</p>
+          Every student, teacher and bag weight here is made up. The register is saved in the school's
+          Firebase project, so every signed-in device sees the same rows, and your role comes from the
+          database. These logins are still demo accounts — delete them before real students are entered.</p>
         <div class="login-tabs" role="group" aria-label="Who is signing in">
           <button type="button" class="login-tab active" id="tabStaff" aria-pressed="true">Teacher / admin</button>
           <button type="button" class="login-tab" id="tabParent" aria-pressed="false">Parent</button>
@@ -1006,9 +1232,7 @@
         </button>
         <p class="note" id="googleNote">Log in with your teacher ID — for example T01. Google sign-in is not connected yet.</p>
         <p class="note" id="loginHint">Parents: choose <b>Parent</b> above and log in with your child's admission number.</p>
-        <div class="actions">
-          <button class="btn ghost small" id="btnReset">↺ Reset demo data</button>
-        </div>
+        <div class="note" id="dbStrip" role="status"></div>
         <div class="err" id="loginErr" role="alert"></div>
       </div>
     </div>
@@ -1366,6 +1590,21 @@
         <p class="note">Class teachers see their own class plus the kiosk for their students.</p>
       </div>
     </div>
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Whole-register tools</h2>
+        <p class="panel-note">Admin only · these reach every phone and laptop</p>
+      </div>
+      <div class="panel-body">
+        <p class="note" style="margin:0 0 10px">Reset writes the sample register back to Firebase (students, attendance, bag history). Teacher logins are kept — those are Firebase accounts, not rows.</p>
+        <div class="actions">
+          <button class="btn ghost small" id="btnReset">↺ Reset demo data</button>
+          <button class="btn ghost small" id="btnExportAll">Download everything (CSV)</button>
+        </div>
+        <div class="err" id="resetErr" role="alert"></div>
+      </div>
+    </div>
+
   </section>
 
   <!-- ============ SCREEN P · PARENT (my child) ============ -->
@@ -1439,7 +1678,7 @@
         <ul>
           <li><a href="tel:+911722791496">0172-2791496</a></li>
           <li><a href="tel:+911722792433">0172-2792433</a></li>
-          <li><a href="/cdn-cgi/l/email-protection#b1dad3d5d0c786f1d6dcd0d8dd9fd2dedc"><span class="__cf_email__" data-cfemail="117a737570672651767c70787d3f727e7c">[email&#160;protected]</span></a></li>
+          <li><a href="/cdn-cgi/l/email-protection#016a636560773641666c60686d2f626e6c"><span class="__cf_email__" data-cfemail="244f4640455213644349454d480a474b49">[email&#160;protected]</span></a></li>
           <li><a href="https://kbdav.org/" target="_blank" rel="noopener">kbdav.org</a></li>
         </ul>
       </div>
@@ -1457,7 +1696,7 @@
 
     <div class="foot-legal">
       <span>© 2026 KB DAV-7 · Sector 7-B, Chandigarh</span>
-      <span>Prototype · sample data · saved in this browser (no shared database yet)</span>
+      <span>Prototype · sample data · shared register (Firebase Auth + Firestore)</span>
       <span class="foot-legal-end">Sheet 01 · Rev 2026</span>
     </div>
 
@@ -1481,6 +1720,7 @@
     <div class="chat-head">
       <b>Helper</b>
       <span>Answers from this site</span>
+      <button class="chat-x" id="chatClose" type="button" aria-label="Close the helper chat">✕</button>
     </div>
     <div class="chat-body" id="chatBody" role="log" aria-live="polite"></div>
     <div class="chat-chips" id="chatChips"></div>
@@ -1517,10 +1757,9 @@
     <div class="modal-body">
 
       <p class="note demo-note" id="infoDemoNotice"><b>This is a prototype.</b>
-        All 200 students, the 11 staff logins and every bag weight are sample data, kept in this browser
-        and nowhere else. Nothing is sent over a network and no real student record is stored. Before real
-        records are imported the school needs a server, HTTPS, server-side password checks and
-        role-based access for teachers, parents and admin.</p>
+        All 200 students and every bag weight are sample data, kept in the school's Firebase project and
+        nowhere else. Before real records are imported the school should delete the demo logins, set the
+        real teacher list in Authentication, and check that firestore.rules is published.</p>
 
       <div class="info-list">
         <details class="info-sec" id="info-teacher" open>
@@ -1598,7 +1837,7 @@
         <details class="info-sec" id="info-helper">
           <summary><span class="info-t">The helper chat</span></summary>
           <div class="info-body">
-      <p class="kv">The chat button at the bottom right answers the usual questions — how to log in, how to weigh a bag, where the history is, what the limits are, where the data is saved, and the questions parents ask when a bag comes up heavy (who to contact, a long book list, tuition books, a project day). It offers short buttons that take you straight to the screen. It is a built-in helper with a fixed set of answers, not an outside AI service, and it sends nothing anywhere.</p>
+      <p class="kv">The chat button at the bottom right answers the usual questions — how to log in, how to weigh a bag, where the history is, what the limits are, where the data is saved (Firebase, shared by every device), and the questions parents ask when a bag comes up heavy (who to contact, a long book list, tuition books, a project day). It offers short buttons that take you straight to the screen. It is a built-in helper with a fixed set of answers, not an outside AI service, and it sends nothing anywhere.</p>
           </div>
         </details>
         <details class="info-sec" id="info-theme">
@@ -1610,19 +1849,20 @@
         <details class="info-sec" id="info-admin">
           <summary><span class="info-t">What the admin can do</span></summary>
           <div class="info-body">
-      <p class="kv">The <b>admin</b> login (ADM) is the only account that can add a student, add a teacher, remove either one, and see repeat heavy-bag alerts for the whole school. Teachers only read their own class.</p>
+      <p class="kv">The <b>admin</b> login (ADM) is the only account that can add a student, add a teacher, remove either one, download the CSV files, reset the demo register, and see repeat heavy-bag alerts for the whole school. Teachers only read their own class. The database rules (<b>firestore.rules</b>) enforce the same thing, so a teacher who tried to save for another class would be refused.</p>
           </div>
         </details>
         <details class="info-sec" id="info-data">
           <summary><span class="info-t">Where the data is kept</span></summary>
           <div class="info-body">
-      <p class="kv">Everything is saved in this browser on this device only (<b>localStorage</b>), as three linked stores:</p>
+      <p class="kv">Everything is saved in the school's <b>Firebase</b> project (Authentication + Cloud Firestore), not in this browser, so every teacher's phone and the office laptop see the same register. Four collections:</p>
       <ul class="kv" style="margin:0 0 9px; padding-left:18px">
-        <li><b>students</b> — admission no, name, class, section, roll</li>
-        <li><b>attendance</b> — admission no + date + present/absent + who marked it, and period checks with the missing child's reason</li>
-        <li><b>bag checks</b> — admission no + date + bag kg + limit + verdict</li>
+        <li><b>users</b> — one document per login: role (admin, teacher, games, parent), teacher ID, name, class</li>
+        <li><b>students</b> — one document per admission number: name, class, section, roll, limit, parents, phone</li>
+        <li><b>attendance</b> — one document per student per day: morning mark, who marked it, and each period check with the missing child's reason</li>
+        <li><b>bag checks</b> — one document per student per day: bag kg, limit, verdict, who checked it</li>
       </ul>
-      <p class="kv">The admission number is the common key in all three. Data survives reload and log-out, and is wiped by "Reset demo data" or by clearing browsing data. Nothing is sent to a server, and all student data is fictional.</p>
+      <p class="kv">The admission number and the date are the common keys. The browser keeps only one thing: whether you last chose the light or the dark sheet. Passwords are checked by Firebase Authentication and are never stored in this page, and the role always comes from your <b>users</b> document — so what you can open is decided by the database, not by the page. All student data is fictional while this is a demo.</p>
           </div>
         </details>
       </div>
@@ -1632,7 +1872,8 @@
   </div>
 </div>
 
-<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script src="./db.js"></script>
+<script>
 
 /* =====================================================================
    SCHOOL BAG WEIGHT CHECKER — v4 (teacher-first kiosk model)
@@ -1655,158 +1896,54 @@ var POLICY_LIMITS = {
   "IX": {min:2.5,  max:4.5}, "X":  {min:2.5,  max:4.5},
   "XI": {min:3.5,  max:5.0}, "XII":{min:3.5,  max:5.0}
 };
-var ADMIN_KEY = "bagChecks.adminKey.v1";     // admin password override key
-var STORAGE = {
-  students: "bagChecks.students.v3",
-  teachers: "bagChecks.teachers.v3",
-  checks:   "bagChecks.checks.v3",
-  attendance: "bagChecks.attendance.v3",
-  session:  "bagChecks.session.v3",
-  seeded:   "bagChecks.seeded.v3",
-  seededAtt:"bagChecks.seededAtt.v3",
-  seededAttPast:"bagChecks.seededAttPast.v1",
-  tour:     "bagChecks.tour.v1",
-  links:    "bagChecks.links.v1"
-};
 /* ============================================================================
-   SERVICE LAYER — the only code that touches storage, or checks a password.
-   Everything above the UI that must change when the school gets a server is in
-   this one object. Nothing else in this file calls localStorage.
-
-   Hand-off note (what to replace, when the API exists):
-     Store.students.all / .save       ->  GET  /api/students   POST /api/students
-     Store.checks.all / .save         ->  GET  /api/bagchecks  POST /api/bagchecks
-     Store.attendance.all / .save     ->  GET  /api/attendance POST /api/attendance
-     Store.teachers.all / .save       ->  GET  /api/staff      POST /api/staff
-     Store.session.get / .set         ->  POST /api/login (cookie or token)
-     Store.auth.staff(id, pw)         ->  POST /api/login      (server-side check)
-     Store.auth.parent(adm, pw)       ->  POST /api/login      (server-side check)
-
-   The shape each call returns (arrays of plain objects) does not change, so the
-   screens keep working while the transport is swapped. Passwords are NOT
-   verified here for real: this build accepts any ID/password pair in the demo
-   list, on this device only. Server-side hashing + HTTPS are required first.
+   STORAGE — the browser now holds ONE thing only: the chosen theme.
+   Students, attendance, period checks, bag checks, teacher accounts and roles
+   all live in Firebase (Auth + Cloud Firestore) behind db.js. This file never
+   stores a password and never decides a role: it asks db.js, which asks
+   Firestore, which is guarded by firestore.rules.
    ============================================================================ */
-var SCHEMA_VERSION = 3;                 // bump when a stored shape changes
-var SCHEMA_KEY = "bagChecks.schema.v1";
+var THEME_KEY = "bagChecks.theme.v1";
 
 var Store = (function(){
-  var problemShown = false;
-
-  /* a write that fails is not swallowed silently any more: say so, once */
-  function warn(what, e){
-    if (problemShown) return;
-    problemShown = true;
-    var msg = "This browser refused to save (" + what + "). " +
-              "Private windows and full storage do this — the screen still works, " +
-              "but nothing will be remembered when you close the tab.";
-    try { console.warn("[storage] " + what, e); } catch(_e){}
-    try {
-      var bar = document.createElement("div");
-      bar.setAttribute("role", "status");
-      bar.style.cssText = "position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;" +
-        "background:#991B1B;color:#fff;padding:12px 16px;border-radius:10px;" +
-        "font:500 14px/1.45 system-ui,-apple-system,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.28)";
-      bar.textContent = msg;
-      bar.addEventListener("click", function(){ bar.remove(); });
-      document.body.appendChild(bar);
-    } catch(_e){}
-  }
-
-  function get(key){ try { return window.localStorage.getItem(key); } catch(e){ warn("read", e); return null; } }
-  function set(key, value){
-    try { window.localStorage.setItem(key, value); return true; }
-    catch(e){ warn("save", e); return false; }
-  }
-  function remove(key){ try { window.localStorage.removeItem(key); } catch(e){ warn("clear", e); } }
-
-  function readJSON(key, fallback){
-    try {
-      var raw = get(key);
-      if (!raw) return fallback;
-      var v = JSON.parse(raw);
-      return (v === null || v === undefined) ? fallback : v;
-    } catch(e){ return fallback; }
-  }
-  function writeJSON(key, value){ return set(key, JSON.stringify(value)); }
-
-  /* ---- one-time upgrade path: add a step here, never edit old data in place ---- */
-  function migrate(){
-    var from = readJSON(SCHEMA_KEY, null);
-    var fromN = (from && from.v) || 0;
-    if (fromN === SCHEMA_VERSION) return SCHEMA_VERSION;
-    if (fromN < 3){
-      /* v1/v2 -> v3: students gained the parent block; sessions gained a role */
-      var list = readJSON(STORAGE.students, null);
-      if (list && list.length && !list[0].father){
-        try { withParents(list); writeJSON(STORAGE.students, list); } catch(e){}
-      }
-    }
-    writeJSON(SCHEMA_KEY, { v: SCHEMA_VERSION, at: new Date().toISOString().slice(0, 10) });
-    return SCHEMA_VERSION;
-  }
-
+  /* a display preference, not school data — the only localStorage in the app */
   return {
-    SCHEMA: SCHEMA_VERSION,
-    migrate: migrate,
-    get: get, set: set, remove: remove,
-    readJSON: readJSON, writeJSON: writeJSON,
-
-    students:   { all: function(){ return readJSON(STORAGE.students, null); },
-                  save: function(list){ return writeJSON(STORAGE.students, list); } },
-    checks:     { all: function(){ return readJSON(STORAGE.checks, []); },
-                  save: function(list){ return writeJSON(STORAGE.checks, list); } },
-    attendance: { all: function(){ return readJSON(STORAGE.attendance, []); },
-                  save: function(list){ return writeJSON(STORAGE.attendance, list); } },
-    teachers:   { all: function(){ return readJSON(STORAGE.teachers, null); },
-                  save: function(list){ return writeJSON(STORAGE.teachers, list); } },
-    session:    { get: function(){ return readJSON(STORAGE.session, null); },
-                  set: function(s){ if (s) writeJSON(STORAGE.session, s); else remove(STORAGE.session); } },
-
-    /* auth: the two checks the server will own. Same signature, same answer. */
-    auth: {
-      staff: function(id, pw){
-        var list = loadTeachers();
-        for (var i = 0; i < list.length; i++){
-          if (String(list[i].id).toUpperCase() === String(id || "").toUpperCase() && list[i].pw === pw){
-            return { ok: true, account: list[i] };
-          }
-        }
-        return { ok: false };
-      },
-      parent: function(adm, pw){
-        var kid = studentByAdm(adm);
-        if (!kid) return { ok: false, reason: "noadm" };
-        if (String(pw) !== String(adm)) return { ok: false, reason: "pw" };
-        return { ok: true, student: kid };
-      }
-    }
+    get: function(k){ try { return window.localStorage.getItem(k); } catch(e){ return null; } },
+    set: function(k, v){ try { window.localStorage.setItem(k, v); return true; } catch(e){ return false; } },
+    remove: function(k){ try { window.localStorage.removeItem(k); } catch(e){} }
   };
 })();
 
 var ALERT_WINDOW_DAYS = 5;   // look at last 5 school days...
 var ALERT_MIN_OVER = 3;      // ...flag if over the limit on at least 3
 
-/* Demo teacher passwords — change/remove before real use. */
 var SCHOOL_NAME = "Kailash Bahl DAV Senior Secondary Public School";
 var SCHOOL_SHORT = "KB DAV-7, Sector 7-B, Chandigarh";
 
-var TEACHERS = [
-  {id:"T01", name:"Miss Kiran",  pw:"kiran123",  role:"class", cls:"VIA"},
-  {id:"T02", name:"Mr. Sharma",  pw:"sharma123", role:"class", cls:"VIIA"},
-  {id:"T03", name:"Miss Ritu",   pw:"ritu123",   role:"class", cls:"VIIIA"},
-  {id:"T04", name:"Mr. Verma",   pw:"verma123",  role:"class", cls:"IXA"},
-  {id:"T05", name:"Miss Neha",   pw:"neha123",   role:"class", cls:"XA"},
-  {id:"T06", name:"Mr. Singh",   pw:"singh123",  role:"class", cls:"XB"},
-  {id:"T07", name:"Miss Pooja",  pw:"pooja123",  role:"class", cls:"XIA"},
-  {id:"T08", name:"Mr. Kapoor",  pw:"kapoor123", role:"class", cls:"XIIA"},
-  {id:"G01", name:"Coach Aman",  pw:"aman123",   role:"games", cls:null},
-  {id:"G02", name:"Coach Priya", pw:"priya123",  role:"games", cls:null},
-  {id:"ADM", name:"School Admin",pw:"admin123",  role:"admin", cls:null}
-];
+/* Demo staff accounts are now Firebase Auth users + users/{uid} documents, set up
+   with the setup checklist. No password lives in this file. */
 
-/* 10 sections of 20 = 200 students */
-var SECTIONS = ["VIA","VIIA","VIIIA","IXA","XA","XB","XIA","XIIA","VIFUN","VIIIFUN"];
+/* The 10 sections of the demo register (200 students). The real list is not
+   typed here: once data is loaded, db.js reports the section codes that are
+   actually present in Firestore and the page uses those instead — so a school
+   with 40 sections needs no change to this file. */
+var DEFAULT_SECTIONS = ["VIA","VIIA","VIIIA","IXA","XA","XB","XIA","XIIA","VIFUN","VIIIFUN"];
+var SECTIONS = DEFAULT_SECTIONS.slice();
+var sectionsBuiltFor = SECTIONS.join("|");
+
+/* swap in the sections the data actually has; returns true when it changed */
+function applySectionsFromData(){
+  var list = (window.DB && DB.sections && DB.sections.length) ? DB.sections : DEFAULT_SECTIONS;
+  if (list.join("|") === sectionsBuiltFor) return false;
+  SECTIONS = list.slice();
+  sectionsBuiltFor = SECTIONS.join("|");
+  /* the pickers were built from the old list: let them rebuild */
+  ["nsSec", "ntSec", "attClass", "admClass", "pcClass"].forEach(function(id){
+    var el = $(id);
+    if (el) el.innerHTML = "";
+  });
+  return true;
+}
 function sectionClass(sec){
   if (sec === "VIFUN") return "VI";
   if (sec === "VIIIFUN") return "VIII";
@@ -1835,6 +1972,69 @@ function esc(v){
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
+/* ---------- PHONE: give every table cell its column name ----------
+   One function, every table: the heading text of each column is copied onto
+   each cell as data-label, and the phone stylesheet prints it before the
+   value so a row reads like a small card instead of seven squeezed columns.
+   Runs once on load and again (debounced) whenever a table is re-rendered. */
+function labelTables(){
+  var tables = document.querySelectorAll("table");
+  for (var t = 0; t < tables.length; t++){
+    var table = tables[t];
+    var ths = table.querySelectorAll("thead th");
+    if (!ths.length) continue;
+    var labels = [];
+    for (var h = 0; h < ths.length; h++){
+      labels.push(ths[h].textContent.replace(/[\u25B2\u25BC\u2191\u2193]/g, "").trim());
+    }
+    table.classList.add("cards");
+    var rows = table.querySelectorAll("tbody tr");
+    for (var r = 0; r < rows.length; r++){
+      var tds = rows[r].children;
+      for (var c = 0; c < tds.length; c++){
+        if (tds[c].tagName === "TD" && !tds[c].hasAttribute("data-label")){
+          tds[c].setAttribute("data-label", labels[c] || "");
+        }
+      }
+    }
+  }
+}
+/* ---------- PHONE: the header steps away while you read, and comes back
+   the moment you scroll up a little — so Back is always one small flick away,
+   the way a phone browser behaves. Laptop layout never runs this. ---------- */
+var mqPhone = window.matchMedia("(max-width: 760px), (hover: none) and (pointer: coarse) and (max-width: 1000px)");
+var headAway = false, lastScrollY = 0, scrollTick = false;
+
+function setHeadAway(away){
+  if (away === headAway) return;
+  headAway = away;
+  var head = document.querySelector("header.sheet");
+  if (head) head.classList.toggle("head-away", away);
+  document.body.classList.toggle("head-away", away);   /* the sticky picker follows */
+}
+
+function onPhoneScroll(){
+  if (scrollTick) return;
+  scrollTick = true;
+  requestAnimationFrame(function(){
+    scrollTick = false;
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    if (!mqPhone.matches){ setHeadAway(false); lastScrollY = y; return; }
+    if (y < 30) setHeadAway(false);                       /* at the top: always shown */
+    else if (y > lastScrollY + 4) setHeadAway(true);      /* scrolling down: step away */
+    else if (y < lastScrollY - 4) setHeadAway(false);     /* a little up: come back */
+    lastScrollY = y;
+  });
+}
+window.addEventListener("scroll", onPhoneScroll, { passive: true });
+window.addEventListener("resize", function(){ if (!mqPhone.matches) setHeadAway(false); });
+
+var labelTimer = null;
+function scheduleLabels(){
+  if (labelTimer) clearTimeout(labelTimer);
+  labelTimer = setTimeout(labelTables, 60);
+}
+
 function round1(n){ return Math.round(n*10)/10; }
 function dateStr(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function todayStr(){ return dateStr(new Date()); }
@@ -1906,8 +2106,9 @@ function siblingGroups(){
   Object.keys(map).forEach(function(k){ if (map[k].length > 1) out.push(map[k]); });
   return out;
 }
-function linksMap(){ try { return JSON.parse(Store.get(STORAGE.links) || "{}"); } catch(e){ return {}; } }
-function saveLinks(obj){ try { Store.set(STORAGE.links, JSON.stringify(obj)); } catch(e){} }
+var linksCache = {};                       /* which sibling carries the updates: per visit */
+function linksMap(){ return linksCache; }
+function saveLinks(obj){ linksCache = obj || {}; }
 /* which account carries the updates: the admin's choice, else the youngest admission number */
 function primaryFor(adm){
   var groups = siblingGroups();
@@ -1979,29 +2180,44 @@ function seedPastHistory(students){
 }
 
 /* ---------- 2. STORAGE ---------- */
-function loadStudents(){
-  try {
-    var raw = Store.get(STORAGE.students);
-    if (raw){
-      var list = JSON.parse(raw);
-      if (list.length && !list[0].father){          /* older save: add the parent block once */
-        withParents(list);
-        saveStudents(list);
-      }
-      return list;
-    }
-  } catch(e){}
-  var sample = buildSampleStudents();
-  try { Store.set(STORAGE.students, JSON.stringify(sample)); } catch(e){}
-  return sample;
+/* Every read below returns exactly the shape the screens already use, but the
+   rows come from db.js (which reads Firestore). Nothing is cached in the
+   browser, so two devices see the same register. */
+function loadStudents(){ return (window.DB && DB.cache.students) || []; }
+function loadChecks(){ return (window.DB && DB.cache.checks) || []; }
+function loadAttendance(){ return (window.DB && DB.cache.attendance) || []; }
+function loadTeachers(){
+  /* Firestore says "teacher"; this UI has always called it "class" */
+  return ((window.DB && DB.cache.users) || []).filter(function(u){ return u.role !== "parent"; })
+    .map(function(u){
+      return { uid: u.uid, id: u.id, name: u.name,
+               role: u.role === "teacher" ? "class" : u.role,
+               cls: u.classSection || null };
+    });
 }
-function saveStudents(list){ try { Store.set(STORAGE.students, JSON.stringify(list)); } catch(e){} }
-function loadChecks(){ try { return JSON.parse(Store.get(STORAGE.checks) || "[]"); } catch(e){ return []; } }
-function saveChecks(list){ try { Store.set(STORAGE.checks, JSON.stringify(list)); } catch(e){} }
 
-/* -- attendance store: one record per student per day -- */
-function loadAttendance(){ try { return JSON.parse(Store.get(STORAGE.attendance) || "[]"); } catch(e){ return []; } }
-function saveAttendance(list){ try { Store.set(STORAGE.attendance, JSON.stringify(list)); } catch(e){} }
+/* ---------- backend state (Firebase) ---------- */
+function backendLive(){ return !!(window.DB && DB.mode === "live"); }
+function backendMessage(){
+  if (!window.DB) return "The backend file (db.js) is not next to this page, so nothing can be loaded. Put db.js beside index.html.";
+  var m = DB.mode;
+  if (m === "unconfigured") return "Not connected yet — paste your Firebase config at the top of db.js. Until it is there, nobody can sign in.";
+  if (m === "offline") return "Firebase could not be reached from this page. Check the internet connection, then reload.";
+  return "Connecting to Firebase…";
+}
+function friendlyError(e){
+  var code = (e && (e.code || e.message)) || "";
+  if (/auth\/invalid-credential|auth\/wrong-password|auth\/invalid-email|auth\/user-not-found/.test(code)) return "Wrong ID or password.";
+  if (/auth\/too-many-requests/.test(code)) return "Too many attempts — wait a minute and try again.";
+  if (/auth\/network-request-failed/.test(code)) return "No connection to Firebase. Check the internet, then try again.";
+  if (/permission-denied/.test(code)) return "The database refused that change (rules). Check what your role is allowed to do.";
+  if (/no-profile/.test(code)) return "That login has no profile in the database yet. Ask the admin to set it up.";
+  if (/not-parent/.test(code)) return "That admission number is not a parent login.";
+  if (/db\/unconfigured|db\/offline/.test(code)) return backendMessage();
+  return "Could not save: " + (e && e.message ? e.message : "unknown error");
+}
+
+/* -- attendance: one document per student per day (morning + period checks) -- */
 function attendanceMap(date){                     // morning roll call only
   var out = {}, recs = loadAttendance();
   for (var i = 0; i < recs.length; i++){
@@ -2028,80 +2244,20 @@ function attendanceSummary(sec, date){
            absent: recs.length - present, by: recs.length ? recs[0].by : "", at: recs.length ? recs[0].at : "" };
 }
 function saveRollCall(sec, marks, byName){
-  var t = todayStr(), at = new Date().toTimeString().slice(0,5);
-  var recs = loadAttendance().filter(function(r){
-    return !(r.date === t && r.sec === sec && r.kind !== "period");
-  });
-  Object.keys(marks).forEach(function(adm){
-    var st = loadStudents().filter(function(x){ return x.adm === adm; })[0];
-    if (!st) return;
-    recs.push({ adm: adm, sec: sec, date: t, kind: "morning", present: !!marks[adm], by: byName, at: at });
-  });
-  saveAttendance(recs);
+  if (!backendLive()){ return Promise.resolve(); }
+  return DB.attendance.saveRollCall(sec, marks, byName).then(function(){ enterApp(); })
+    .catch(function(e){ console.warn("roll call", e); });
 }
 
 /* period check: same day, same class, same period -> replaced */
 function savePeriodCheck(sec, period, subject, marks, byName){
-  var t = todayStr(), at = new Date().toTimeString().slice(0,5);
-  var recs = loadAttendance().filter(function(r){
-    return !(r.date === t && r.sec === sec && r.kind === "period" && String(r.period) === String(period));
-  });
-  marks.forEach(function(m){
-    recs.push({ adm: m.adm, sec: sec, date: t, kind: "period", period: period,
-                subject: subject || "Period " + period, inRoom: !!m.inRoom,
-                reason: m.inRoom ? "" : (m.reason || "Not known"), by: byName, at: at });
-  });
-  saveAttendance(recs);
+  if (!backendLive()){ return Promise.resolve(); }
+  return DB.attendance.savePeriodCheck(sec, period, subject, marks, byName).then(function(){ enterApp(); })
+    .catch(function(e){ console.warn("period check", e); });
 }
 
-/* -- teacher store (admin can add teachers) -- */
-function loadTeachers(){
-  try { var raw = Store.get(STORAGE.teachers); if (raw){ var t = JSON.parse(raw); if (t && t.length) return t; } } catch(e){}
-  var seed = TEACHERS.slice();
-  try { Store.set(STORAGE.teachers, JSON.stringify(seed)); } catch(e){}
-  return seed;
-}
-function saveTeachers(list){ try { Store.set(STORAGE.teachers, JSON.stringify(list)); } catch(e){} }
-function getSession(){ try { return JSON.parse(Store.get(STORAGE.session) || "null"); } catch(e){ return null; } }
-function setSession(s){ try { if (s) Store.set(STORAGE.session, JSON.stringify(s)); else Store.remove(STORAGE.session); } catch(e){} }
-function getAdminKey(){ try { var k = Store.get(ADMIN_KEY); if (!k){ k = "admin123"; Store.set(ADMIN_KEY, k); } return k; } catch(e){ return "admin123"; } }
-function seedIfNeeded(){
-  try {
-    if (!Store.get(STORAGE.seeded)){
-      var seeded = seedPastHistory(loadStudents());
-      saveChecks(seeded.concat(loadChecks()));
-      Store.set(STORAGE.seeded, "1");
-    }
-    /* today's roll call: sample absences, so both modules start in step */
-    if (!Store.get(STORAGE.seededAtt)){
-      var t = todayStr(), students = loadStudents(), recs = loadAttendance();
-      if (!recs.some(function(r){ return r.date === t; })){
-        recs = recs.filter(function(r){ return r.date !== t; });
-        students.forEach(function(st){
-          recs.push({ adm: st.adm, sec: st.sec, date: t, kind: "morning", present: !!st.present, by: "Sample roll", at: "08:40" });
-        });
-        saveAttendance(recs);
-      }
-      Store.set(STORAGE.seededAtt, "1");
-    }
-    /* the last six school days, so the parent history has something in it */
-    if (!Store.get(STORAGE.seededAttPast)){
-      var recs2 = loadAttendance(), have = {}, t2 = todayStr();
-      recs2.forEach(function(r){ have[r.date + "|" + r.adm] = 1; });
-      for (var back = 1; back <= 6; back++){
-        var d = addDays(t2, -back);
-        loadStudents().forEach(function(st){
-          if (have[d + "|" + st.adm]) return;
-          var wasIn = rand01(Number(st.adm) * 17 + back * 31) > 0.07;
-          recs2.push({ adm: st.adm, sec: st.sec, date: d, kind: "morning", present: wasIn,
-                       by: "Sample roll", at: "08:40" });
-        });
-      }
-      saveAttendance(recs2);
-      Store.set(STORAGE.seededAttPast, "1");
-    }
-  } catch(e){}
-}
+/* -- teacher accounts live in Firestore (users/{uid}); see db.js -- */
+/* -- the session is the Firebase Auth session; there is nothing to keep here -- */
 
 /* ---------- VERDICT ENGINE ---------- */
 function limitFor(cls){ var p = POLICY_LIMITS[cls]; return p ? p.max : 4.5; }
@@ -2185,56 +2341,107 @@ function onTeacherLogin(){
   $("loginErr").textContent = "";
   var id = $("inpTeacherId").value.trim();
   var pw = $("inpTeacherPw").value;
+  var btn = $("btnTeacherLogin");
+
   if (loginRole === "parent"){
     if (!id || !pw){ $("loginErr").textContent = "Enter the admission number and password."; return; }
-    var pres = Store.auth.parent(id, pw);          /* the check the server will own */
-    if (!pres.ok && pres.reason === "noadm"){ $("loginErr").textContent = "No student has that admission number."; return; }
-    if (!pres.ok){ $("loginErr").textContent = "For now the password is the admission number itself."; return; }
-    var kid = pres.student;
-    var primary = primaryFor(kid.adm);
-    var kids = childrenOf(primary);
-    var head = kid;
-    for (var i = 0; i < kids.length; i++){ if (kids[i].adm === primary){ head = kids[i]; break; } }
-    state.session = { role: "parent", id: primary, name: head.father || "Parent",
-                      phone: head.phone || "", children: kids.map(function(x){ return x.adm; }) };
-    state.parentChild = kid.adm;
-    setSession(state.session);
-    $("inpTeacherPw").value = "";
-    if (tourOpen) tourFinish();
-    enterApp();
+    if (!backendLive()){ $("loginErr").textContent = backendMessage(); return; }
+    btn.disabled = true; btn.textContent = "Signing in…";
+    /* Firebase Auth checks the password — this file never does */
+    DB.auth.loginParent(id, pw).then(function(p){
+      applyProfile(p);
+      $("inpTeacherPw").value = "";
+      if (tourOpen) tourFinish();
+      enterApp();
+    }).catch(function(e){
+      $("loginErr").textContent = friendlyError(e);
+    }).then(function(){ btn.disabled = false; btn.textContent = "Log in"; });
     return;
   }
-  if (!id || !pw){ $("loginErr").textContent = "Enter your teacher ID and password."; return; }
-  var res = Store.auth.staff(id, pw);              /* the check the server will own */
-  var t = res.ok ? res.account : null;
-  if (!t){ $("loginErr").textContent = "Wrong ID or password. Demo logins are in the i button (top right)."; return; }
 
-  if (t.role === "admin"){
-    state.session = { role: "admin", id: t.id, name: t.name };
-  } else if (t.role === "games"){
-    state.session = { role: "games", id: t.id, name: t.name };
+  if (!id || !pw){ $("loginErr").textContent = "Enter your teacher ID and password."; return; }
+  if (!backendLive()){ $("loginErr").textContent = backendMessage(); return; }
+  btn.disabled = true; btn.textContent = "Signing in…";
+  /* T01 -> t01@demo.kbdav.local ; the role is read from users/{uid}, never guessed */
+  DB.auth.loginStaff(id, pw).then(function(p){
+    applyProfile(p);
+    $("inpTeacherPw").value = "";
+    if (tourOpen) tourFinish();      // logging in is a valid way to skip the guide
+    enterApp();
+  }).catch(function(e){
+    $("loginErr").textContent = friendlyError(e);
+  }).then(function(){ btn.disabled = false; btn.textContent = "Log in"; });
+}
+
+/* one place that turns a Firestore profile into the session the screens use */
+function applyProfile(p){
+  if (!p) return;
+  if (p.role === "parent"){
+    var adm = String(p.admissionNo || "");
+    state.session = { role: "parent", id: adm, name: p.name || "Parent", phone: "", children: adm ? [adm] : [] };
+    state.parentChild = adm || null;
+  } else if (p.role === "admin"){
+    state.session = { role: "admin", id: p.id, name: p.name };
+  } else if (p.role === "games"){
+    state.session = { role: "games", id: p.id, name: p.name };
   } else {
-    state.session = { role: "teacher", id: t.id, name: t.name, sec: t.cls };
+    state.session = { role: "teacher", id: p.id, name: p.name, sec: p.classSection || p.sec };
   }
-  setSession(state.session);
-  $("inpTeacherPw").value = "";
-  if (tourOpen) tourFinish();      // logging in is a valid way to skip the guide
+}
+
+/* Firebase keeps the login across reloads; mirror whatever it reports */
+function syncSessionFromDb(){
+  var p = (window.DB && DB.auth.session) ? DB.auth.session() : null;
+  if (!p){
+    if (!state.session) return;
+    forgetSession();
+    return;
+  }
+  applyProfile(p);
   enterApp();
 }
 
-function logout(){
+function forgetSession(){
   state.session = null;
   state.view = null;
   parChild = null;
   setLoginRole("staff");
-  setSession(null);
   $("inpTeacherId").value = "";
   $("inpTeacherPw").value = "";
   $("inpAdm").value = "";
   $("inpBag").value = "";
   $("verdict").className = "verdict";
   $("stuPreview").classList.add("hidden");
+  $("loginErr").textContent = "";
   enterApp();
+}
+
+function logout(){
+  if (backendLive()){
+    DB.auth.logout().then(function(){ forgetSession(); });
+    return;
+  }
+  forgetSession();
+}
+
+/* re-render whichever screen is open after Firestore changes */
+function refreshAfterData(){
+  applySectionsFromData();
+  if (state.session) enterApp();
+}
+
+/* the little line under the login box, and the buttons */
+function renderBackendState(){
+  var live = backendLive();
+  var strip = $("dbStrip");
+  if (strip){
+    strip.classList.toggle("hidden", live);
+    if (!live) strip.textContent = backendMessage();
+  }
+  ["btnTeacherLogin", "btnGoogle"].forEach(function(id){
+    var b = $(id);
+    if (b) b.disabled = !live;
+  });
 }
 
 /* Which sections may this session weigh? */
@@ -2257,7 +2464,6 @@ function resolveStudent(adm){
 var currentStudent = null;
 
 /* ---------- THEME ---------- */
-var THEME_KEY = "bagChecks.theme.v1";
 function applyTheme(mode, save){
   var root = document.documentElement;
   if (mode === "dark"){ root.setAttribute("data-theme","dark"); }
@@ -2361,15 +2567,17 @@ function onCheck(){
   var pct = (bagKg / limit) * 100;
   var status = classify(bagKg, limit);
 
-  var checks = loadChecks();
-  checks = checks.filter(function(c){ return !(c.adm === st.adm && c.date === todayStr()); });
-  checks.unshift({
-    adm: st.adm, name: st.name, sec: st.sec, cls: st.cls, roll: st.roll,
-    bagKg: bagKg, limitKg: limit, pct: pct, status: status,
-    date: todayStr(), at: new Date().toISOString(),
-    by: state.session ? state.session.name : "", byId: state.session ? state.session.id : ""
+  if (!backendLive()){ $("checkErr").textContent = backendMessage(); return; }
+
+  /* one document per student per day: bagChecks/{date}_{admissionNo} */
+  DB.checks.save({
+    adm: st.adm, date: todayStr(),
+    bagKg: bagKg, limitKg: limit, status: status
+  }).then(function () {
+    refreshAfterData();
+  }).catch(function (e) {
+    $("checkErr").textContent = friendlyError(e);
   });
-  saveChecks(checks);
   justSavedAdm = st.adm;
   setTimeout(function(){ justSavedAdm = null; }, 1500);
 
@@ -2809,6 +3017,7 @@ function downloadCsv(name, lines){
   URL.revokeObjectURL(a.href);
 }
 function exportTodayCsv(){
+  if (!state.session || state.session.role !== "admin") return;      /* admin only */
   var students = loadStudents();
   var checks = loadChecks();
   var t = todayStr();
@@ -2831,6 +3040,7 @@ function exportTodayCsv(){
   downloadCsv("bag-check-today-" + t + ".csv", lines);
 }
 function exportHistoryCsv(){
+  if (!state.session || state.session.role !== "admin") return;      /* admin only */
   var scopeSecs = sectionsForView();
   var checks = loadChecks().filter(function(c){ return scopeSecs.indexOf(c.sec) !== -1; });
   var sel = $("admClass") ? ($("admClass").value || "ALL") : "ALL";
@@ -2842,20 +3052,54 @@ function exportHistoryCsv(){
   });
   downloadCsv("bag-check-history-" + todayStr() + ".csv", lines);
 }
+/* admin only: put the sample register back into Firestore.
+   Teacher logins are Firebase accounts, so they are not touched. */
 function resetDemo(){
-  if (!confirm("Reset all demo data (students, attendance, bag history) back to the start?")) return;
-  try {
-    Store.remove(STORAGE.students);
-    Store.remove(STORAGE.checks);
-    Store.remove(STORAGE.session);
-    Store.remove(STORAGE.seeded);
-    Store.remove(STORAGE.attendance);
-    Store.remove(STORAGE.seededAtt);
-    Store.remove(STORAGE.teachers);
-  } catch(e){}
-  state.session = null;
-  seedIfNeeded();
-  enterApp();
+  var err = $("resetErr");
+  if (!state.session || state.session.role !== "admin"){
+    if (err) err.textContent = "Only the admin account can reset the register.";
+    return;
+  }
+  if (!backendLive()){ if (err) err.textContent = backendMessage(); return; }
+  if (!confirm("Reset the whole register (students, attendance, bag history) to the sample set? This reaches every phone and laptop.")) return;
+  if (err) err.textContent = "";
+  var students = buildSampleStudents();
+  var t = todayStr();
+  var recs = students.map(function(st){
+    return { adm: st.adm, sec: st.sec, date: t, kind: "morning", present: !!st.present, by: "Sample roll" };
+  });
+  DB.admin.wipe({ students: loadStudents(), checks: loadChecks(), attendance: loadAttendance() })
+    .then(function(){ return DB.admin.replaceAll({ students: students }); })
+    .then(function(){ return DB.admin.replaceAll({ checks: seedPastHistory(students) }); })
+    .then(function(){ return DB.admin.replaceAll({ attendance: recs }); })
+    .then(function(){ enterApp(); })
+    .catch(function(e){ if (err) err.textContent = friendlyError(e); });
+}
+
+/* admin only: every row in the four collections, as one CSV */
+function exportEverythingCsv(){
+  if (!state.session || state.session.role !== "admin") return;
+  if (!backendLive()){ return; }
+  DB.admin.exportAll().then(function (all) {
+    var byAdm = {};
+    all.students.forEach(function (st) { byAdm[st.adm] = st; });
+    var lines = ["Section,Adm no,Roll,Name,Date,Bag kg,Limit kg,% of limit,Verdict,Checked by"];
+    all.checks.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (c) {
+      lines.push([sectionLabel(c.sec), c.adm, c.roll, '"' + String(c.name).replace(/"/g, '""') + '"',
+                  c.date, round1(c.bagKg), round1(c.limitKg), round1(c.pct), c.status, c.by].join(","));
+    });
+    lines.push("");
+    lines.push("Section,Adm no,Name,Date,Morning present,Period checks");
+    all.attendance.filter(function (r) { return r.kind === "morning"; }).forEach(function (r) {
+      var st = byAdm[r.adm] || {};
+      lines.push([sectionLabel(st.sec || r.sec), r.adm, '"' + String(st.name || "").replace(/"/g, '""') + '"',
+                  r.date, r.present ? "yes" : "no", ""].join(","));
+    });
+    downloadCsv("bag-checker-all-" + todayStr() + ".csv", lines);
+  }).catch(function (e) {
+    var err = $("resetErr");
+    if (err) err.textContent = friendlyError(e);
+  });
 }
 function renderPolicyTable(){
   var el = $("policyTable");            // the rule table now lives in the info sheet only
@@ -2874,9 +3118,10 @@ function accountsTableHtml(){
           var st = loadStudents().filter(function(x){ return x.sec === t.cls; });
           return st.length ? st[0].adm + "–" + st[st.length-1].adm : "—";
         })();
-    rows += "<tr><td><b>" + t.id + "</b></td><td>" + esc(t.name) + "</td><td>" + t.pw + "</td><td>" + where + "</td><td>" + adm + "</td></tr>";
+    rows += "<tr><td><b>" + t.id + "</b></td><td>" + esc(t.name) + "</td><td>" + where + "</td><td>" + adm + "</td></tr>";
   });
-  return "<table><thead><tr><th>Teacher ID</th><th>Name</th><th>Password</th><th>Scope</th><th>Admission nos.</th></tr></thead><tbody>" + rows + "</tbody></table>";
+  return "<table><thead><tr><th>Teacher ID</th><th>Name</th><th>Scope</th><th>Admission nos.</th></tr></thead><tbody>" + rows +
+    "</tbody></table><p class='note' style='margin:8px 0 0'>Passwords are kept by Firebase Authentication — they are not stored in this page.</p>";
 }
 function renderTeacherDemoList(){
   var el = $("teacherList");            // the demo list now lives in the info sheet only
@@ -3130,6 +3375,7 @@ function showView(view, skipHistory){
   document.querySelector('.home-card[data-view="bags"]').classList.toggle("hidden", par);
   document.querySelector('.home-card[data-view="attendance"]').classList.toggle("hidden", par);
   $("backBar").classList.toggle("hidden", view === "home");
+  document.querySelector(".mast").classList.toggle("has-back", view !== "home");
 
   $("btnLogin").classList.toggle("hidden", loggedIn);
   $("sessionBar").classList.toggle("hidden", !loggedIn);
@@ -3186,6 +3432,7 @@ function goProgram(view){
 }
 
 function enterApp(){
+  applySectionsFromData();
   var s = state.session;
   var av = $("avatar");
 
@@ -3212,6 +3459,14 @@ function enterApp(){
     $("whoMeta").textContent = sectionLabel(s.sec) + " teacher";
     av.textContent = initialsOf(s.name); av.title = "Signed in as class teacher";
   }
+
+  /* admin-only buttons: CSV export, reset, add/remove — hidden for every other role */
+  var isAdmin = s.role === "admin";
+  ["btnCsv", "btnCsvAll2", "btnExportAll", "btnReset", "btnAddStudent", "btnRemoveStudent",
+   "btnAddTeacher", "btnRemoveTeacher"].forEach(function(id){
+    var b = $(id);
+    if (b) b.classList.toggle("hidden", !isAdmin);
+  });
 
   if (state.intent){ state.view = state.intent; state.intent = null; }
   if (s.role === "parent" && (!state.view || state.view === "login" || state.view === "home")){
@@ -3548,19 +3803,21 @@ function addStudentFromForm(){
   if (students.some(function(st){ return st.adm === adm; })){
     setMsg(err, "Admission number " + adm + " already exists.", false); return;
   }
+  if (!backendLive()){ setMsg(err, backendMessage(), false); return; }
   var inSec = students.filter(function(st){ return st.sec === sec; });
   var nextRoll = roll || String(inSec.length + 1);
-  students.push({ adm: adm, name: name, sec: sec, cls: sectionClass(sec),
-                  roll: Number(nextRoll) || 1, present: true });
-  saveStudents(students);
-  /* new student counts as present today so the scale accepts them */
-  var recs = loadAttendance().filter(function(r){ return !(r.date === todayStr() && r.adm === adm); });
-  recs.push({ adm: adm, sec: sec, date: todayStr(), kind: "morning", present: true,
-              by: state.session.name, at: new Date().toTimeString().slice(0,5) });
-  saveAttendance(recs);
-  $("nsName").value = ""; $("nsAdm").value = ""; $("nsRoll").value = "";
-  setMsg(err, "Added " + name + " to " + sectionLabel(sec) + " (adm " + adm + ").", true);
-  renderAdmin(); renderAdminAlerts(); renderAttSummary();
+  var marks = {}; marks[adm] = true;
+  DB.students.add({ adm: adm, name: name, sec: sec, cls: sectionClass(sec), roll: Number(nextRoll) || 1 })
+    .then(function () {
+      /* a new student counts as present today, so the scale accepts them */
+      return DB.attendance.saveRollCall(sec, marks, state.session.name);
+    })
+    .then(function () {
+      $("nsName").value = ""; $("nsAdm").value = ""; $("nsRoll").value = "";
+      setMsg(err, "Added " + name + " to " + sectionLabel(sec) + " (adm " + adm + ").", true);
+      renderAdmin(); renderAdminAlerts(); renderAttSummary();
+    })
+    .catch(function (e) { setMsg(err, friendlyError(e), false); });
 }
 
 function removeStudentByAdm(){
@@ -3571,12 +3828,17 @@ function removeStudentByAdm(){
   var st = students.filter(function(x){ return x.adm === adm; })[0];
   if (!st){ setMsg(err, "No student with admission number " + adm + ".", false); return; }
   if (!confirm("Remove " + esc(st.name) + " (adm " + adm + ") and all their records?")) return;
-  saveStudents(students.filter(function(x){ return x.adm !== adm; }));
-  saveAttendance(loadAttendance().filter(function(r){ return r.adm !== adm; }));
-  saveChecks(loadChecks().filter(function(c){ return c.adm !== adm; }));
-  $("rmAdm").value = "";
-  setMsg(err, "Removed adm " + adm + " and their records.", true);
-  renderAdmin(); renderAdminAlerts(); renderAttSummary();
+  if (!backendLive()){ setMsg(err, backendMessage(), false); return; }
+  DB.admin.wipe({
+    checks: loadChecks().filter(function(c){ return c.adm === adm; }),
+    attendance: loadAttendance().filter(function(r){ return r.adm === adm; })
+  }).then(function () {
+    return DB.students.remove(adm);
+  }).then(function () {
+    $("rmAdm").value = "";
+    setMsg(err, "Removed adm " + adm + " and their records.", true);
+    renderAdmin(); renderAdminAlerts(); renderAttSummary();
+  }).catch(function (e){ setMsg(err, friendlyError(e), false); });
 }
 
 function nextTeacherId(list){
@@ -3599,13 +3861,22 @@ function addTeacherFromForm(){
   if (list.some(function(t){ return t.id.toLowerCase() === id.toLowerCase(); })){
     setMsg(err, id + " is already used by another account.", false); return;
   }
-  var role = sec === "__games" ? "games" : sec === "__admin" ? "admin" : "class";
-  list.push({ id: id, name: name, pw: pw, role: role, cls: role === "class" ? sec : null });
-  saveTeachers(list);
-  $("ntName").value = ""; $("ntId").value = ""; $("ntPw").value = "";
-  setMsg(err, "Added " + name + " (" + id + ")" +
-    (role === "class" ? " for " + sectionLabel(sec) : role === "games" ? " as games coach" : " as admin") + ".", true);
-  renderAdmin();
+  var role = sec === "__games" ? "games" : sec === "__admin" ? "admin" : "teacher";
+  if (!backendLive()){ setMsg(err, backendMessage(), false); return; }
+  /* the Auth account is created first, then users/{uid} — see db.js */
+  DB.staff.add({ id: id, name: name, pw: pw, role: role, cls: role === "teacher" ? sec : "" })
+    .then(function () {
+      $("ntName").value = ""; $("ntId").value = ""; $("ntPw").value = "";
+      setMsg(err, "Added " + name + " (" + id + ")" +
+        (role === "teacher" ? " for " + sectionLabel(sec) : role === "games" ? " as games coach" : " as admin") + ".", true);
+      renderAdmin();
+    })
+    .catch(function (e){
+      var msg = /email-already-in-use/.test(String(e && (e.code || e.message)))
+        ? "That teacher ID already has a login. Pick another ID."
+        : friendlyError(e);
+      setMsg(err, msg, false);
+    });
 }
 
 function removeTeacherById(){
@@ -3618,7 +3889,10 @@ function removeTeacherById(){
   if (!t){ setMsg(err, "No teacher with " + id + ".", false); return; }
   if (t.role === "admin"){ setMsg(err, "An admin account cannot be removed.", false); return; }
   if (!confirm("Remove teacher " + esc(t.name) + " (" + id + ")?")) return;
-  saveTeachers(list.filter(function(x){ return x !== t; }));
+  if (!backendLive()){ setMsg(err, backendMessage(), false); return; }
+  /* removes users/{uid}: the app will no longer let this ID in */
+  DB.staff.remove(t.uid).then(function(){ renderAdmin(); })
+    .catch(function (e){ setMsg(err, friendlyError(e), false); });
   $("rmTeacher").value = "";
   setMsg(err, "Removed " + esc(t.name) + " (" + t.id + ").", true);
   renderAdmin(); if (state.view === "attendance") renderAttSummary();
@@ -3681,7 +3955,7 @@ function startTour(){
       text: "Your name and class sit here — press Log out to sign in as another teacher." });
   } else {
     TOUR.push({ view: "login", el: "#inpTeacherId", title: "Log in to open a program",
-      text: "Use your teacher ID and password — for example T01 with kiran123. Students never log in; they only give their admission number." });
+      text: "Use your teacher ID and password — for example T01. Students never log in; they only give their admission number." });
   }
   tourOpen = true; tourIndex = 0;
   $("tourLayer").classList.remove("hidden");
@@ -3805,9 +4079,8 @@ window.addEventListener("resize", function(){
 });
 
 document.addEventListener("DOMContentLoaded", function(){
-  Store.migrate();          /* brings older saves up to the current shape */
-  getAdminKey();
-  seedIfNeeded();
+  labelTables();            /* phone cards: copy column names onto each cell */
+  new MutationObserver(scheduleLabels).observe(document.body, { childList: true, subtree: true });
 
   $("btnTeacherLogin").addEventListener("click", onTeacherLogin);
   $("tabStaff").addEventListener("click", function(){ setLoginRole("staff"); });
@@ -3816,6 +4089,7 @@ document.addEventListener("DOMContentLoaded", function(){
   $("inpTeacherId").addEventListener("keydown", function(e){ if (e.key === "Enter") $("inpTeacherPw").focus(); });
   $("btnLogout").addEventListener("click", logout);
   $("btnReset").addEventListener("click", resetDemo);
+  if ($("btnExportAll")) $("btnExportAll").addEventListener("click", exportEverythingCsv);
 
   var cards = document.querySelectorAll(".home-card");
   for (var ci = 0; ci < cards.length; ci++){
@@ -3902,10 +4176,10 @@ var CHAT_INTENTS = [
     answer:"<b>ADM</b> is the only account that can add or remove students and teachers, and see alerts for the whole school. Class teachers only read their own class." },
 
   { keys:["reset","clear data","start again","demo data","wipe"],
-    answer:"<b>Reset demo data</b> on the login screen puts the sample students back. It erases every check saved on this device, so use it only when you want a clean demo." },
+    answer:"<b>Reset demo data</b> is in the admin screen and only the admin sees it. It puts the sample students back and erases every bag check and attendance mark in the shared register, so use it only when you want a clean demo." },
 
   { keys:["save","saved","storage","database","server","device","phone","sync","lost","backup","data"],
-    answer:"Right now everything is saved <b>in this browser on this device</b>, so two phones do not share data. A free cloud database (Firebase) is the planned next step — the footer says the same thing." },
+    answer:"Everything is saved in the school's <b>Firebase</b> project (Authentication + Cloud Firestore), so a teacher's phone and the office laptop see the same register. Only your light/dark choice stays in this browser." },
 
   { keys:["dark","night","light","theme","sun","moon"],
     answer:"The <b>sun / moon</b> button at the top right switches light and dark. Your choice is remembered on this device, and printing always uses the light version." },
@@ -4072,6 +4346,8 @@ function chatAsk(text){
 
 function initChat(){
   $("btnChat").addEventListener("click", toggleChat);
+  $("btnBackTop").addEventListener("click", goBack);
+  if ($("chatClose")) $("chatClose").addEventListener("click", closeChat);
   $("chatForm").addEventListener("submit", function(e){
     e.preventDefault();
     chatAsk($("chatInput").value);
@@ -4207,7 +4483,15 @@ function initChat(){
     });
   }
 
-  state.session = getSession();
+  /* ---------- Firebase: db.js owns the data, this page only draws it ---------- */
+  if (window.DB){
+    DB.on("ready", renderBackendState);
+    DB.on("auth", function(){ renderBackendState(); syncSessionFromDb(); });
+    DB.on("data", function(){ refreshAfterData(); });
+  }
+  renderBackendState();
+
+  state.session = null;
   enterApp();
   buildWaves();
 
@@ -4216,6 +4500,6 @@ function initChat(){
 });
 
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6c8db0cefdf57ad',t:'MTc5NzcwODk4MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6c8db0cefdf57ad',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cf8e480c3f7e88',t:'MTc5Nzc3OTIzNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cf8e480c3f7e88',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

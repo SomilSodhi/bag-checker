@@ -41,7 +41,7 @@
   var USE = "demo";
 
   var demoConfig = {
-    apiKey: "AIzaSyC0fHIw__gbRuu2W5PuHYzbURS1NFSfNA4",
+    apiKey: "AIzaSyC0fHIw__gbRuu2W5PuHYzbURSlNFSfNA4",
     authDomain: "kbdav-bag-checker.firebaseapp.com",
     projectId: "kbdav-bag-checker",
     storageBucket: "kbdav-bag-checker.firebasestorage.app",

@@ -95,20 +95,22 @@
     return String(cls || "") + String(section || "");
   }
 
-  function todayStr() {
-    var d = new Date();
-    var m = String(d.getMonth() + 1);
-    var day = String(d.getDate());
-    return d.getFullYear() + "-" + (m.length < 2 ? "0" + m : m) + "-" + (day.length < 2 ? "0" + day : day);
+  /* --------------------------------------------------------------------------
+     THE SCHOOL'S DAY IS IST (UTC+5:30) AND COMES FROM THE SERVER CLOCK.
+     firestore.rules computes "today" as request.time + 330 minutes, so the
+     document id written here has to use the same day. Using the device's own
+     date would file a roll call under yesterday's id for the five and a half
+     hours after midnight IST - and the rules would refuse it as "not today".
+     -------------------------------------------------------------------------- */
+  var IST_OFFSET_MS = 330 * 60 * 1000;
+  var clockOffsetMs = 0;                 /* serverNow - deviceNow, set by syncClock() */
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function istDateStr(ms) {
+    var t = new Date(ms + IST_OFFSET_MS);
+    return t.getUTCFullYear() + "-" + pad2(t.getUTCMonth() + 1) + "-" + pad2(t.getUTCDate());
   }
-
-  function daysAgoStr(n) {
-    var d = new Date();
-    d.setDate(d.getDate() - n);
-    var m = String(d.getMonth() + 1);
-    var day = String(d.getDate());
-    return d.getFullYear() + "-" + (m.length < 2 ? "0" + m : m) + "-" + (day.length < 2 ? "0" + day : day);
-  }
+  function todayStr() { return istDateStr(Date.now() + clockOffsetMs); }
+  function daysAgoStr(n) { return istDateStr(Date.now() + clockOffsetMs - n * 86400000); }
 
   function limitForClass(cls) {
     var LIMITS = { I: 2.2, II: 2.2, III: 2.5, IV: 2.5, V: 2.5, VI: 3.0, VII: 3.0,
@@ -517,8 +519,11 @@
         at: at
       };
       return fb.updateDoc(fb.doc(sdb, "attendance", id), patch).catch(function () {
-        /* no morning document yet: create one that carries only the period check */
-        var doc = { date: date, admissionNo: String(m.adm), markedBy: whoami(), periodChecks: {} };
+        /* No morning document yet: create one that carries ONLY the period
+           check. The rules pin a non-class-teacher's create to exactly these
+           three fields, so `morning`/`markedBy` must not be invented here -
+           the class teacher's roll call is theirs to write, not ours. */
+        var doc = { date: date, admissionNo: String(m.adm), periodChecks: {} };
         doc.periodChecks[period] = patch["periodChecks." + period];
         return fb.setDoc(fb.doc(sdb, "attendance", id), doc, { merge: true });
       });
@@ -654,8 +659,9 @@
       if (!auth || !auth.currentUser) return Promise.resolve(0);
       return auth.currentUser.getIdTokenResult(true).then(function (r) {
         var ms = Date.parse(r && r.issuedAtTime);
-        return isFinite(ms) ? (ms - Date.now()) : 0;
-      }).catch(function () { return 0; });
+        clockOffsetMs = isFinite(ms) ? (ms - Date.now()) : 0;
+        return clockOffsetMs;
+      }).catch(function () { return clockOffsetMs; });
     } catch (e) { return Promise.resolve(0); }
   }
 

@@ -458,14 +458,20 @@
   .tips li::before{content:"→"; font-family:var(--mono); color:var(--gold-deep)}
 
   /* ---------- 17. SEGMENTED FILTER TABS ---------- */
-  .mini-tabs{display:inline-flex; flex-wrap:wrap; border:1px solid var(--rule-2); margin:0 0 12px}
-  .mini-tabs button{border:0; border-left:1px solid var(--rule); background:var(--card);
-    padding:7px 13px; font-size:9px; letter-spacing:.1em; color:var(--ink-3); cursor:pointer;
-    transition:background .16s ease, color .16s ease}
-  .mini-tabs button:first-child{border-left:0}
-  .mini-tabs button:hover{color:var(--ink); background:var(--card-2)}
-  .mini-tabs button.active{background:var(--solid); color:var(--paper)}
+  .mini-tabs{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px}
+  .mini-tabs button{border:1px solid var(--rule-2); background:var(--card);
+    min-height:38px; padding:0 13px; font-family:var(--mono); font-size:9px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--ink-3); cursor:pointer; border-radius:999px;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    white-space:nowrap; line-height:1;
+    transition:background .16s ease, color .16s ease, border-color .16s ease}
+  .mini-tabs button:hover{color:var(--ink); background:var(--card-2); border-color:var(--rule-2)}
+  .mini-tabs button.active{background:var(--solid); color:var(--paper); border-color:var(--solid)}
+  .mini-tabs button.active .mf-count{background:rgba(253,251,247,.18); color:var(--paper)}
   [data-theme="dark"] .mini-tabs button.active{color:#0B111A}
+  .mf-count{font-style:normal; min-width:17px; padding:2px 5px; border-radius:999px;
+    background:var(--card-2); color:var(--ink-2); font-size:8.5px; text-align:center; letter-spacing:0}
+  .mf-count:empty{display:none}
 
   /* ---------- 18. INFO SHEET (overlay) ---------- */
   .overlay{position:fixed; inset:0; z-index:99; background:rgba(9,15,24,.55);
@@ -602,6 +608,12 @@
   [data-theme="dark"] .toggle button.on[data-p="0"]{color:#0B111A}
   .att-count{font-size:10px; letter-spacing:.08em; color:var(--ink-2); margin-left:4px; align-self:center}
   .att-count b{color:var(--ink)}
+  .att-count .unsaved{color:var(--signal); font-weight:600}
+  .att-count .savedtag{color:var(--green); font-weight:600}
+  .attsave-row{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:13px}
+  .attsave-row .btn{flex:0 0 auto}
+  .attsave.dirty .attsave-row .btn{box-shadow:0 0 0 3px var(--signal-wash)}
+  @media(max-width:640px){ .attsave-row .btn{flex:1 1 auto} }
 
   /* ---------- 24. PROGRESS BAR ---------- */
   .progress{margin:14px 0 0}
@@ -1150,6 +1162,7 @@
     color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .rseg.active{background:var(--panel); color:var(--ink); box-shadow:0 1px 0 var(--rule-2)}
   .krec.hidden{display:none}
+  .atabpane.hidden{display:none}
 
   /* phones: bottom bar, tighter vertical rhythm, quieter footer */
   @media (max-width:640px){
@@ -1174,6 +1187,47 @@
     .field-row{gap:8px}
     .quick-chips{margin-top:6px}
     .trow{min-height:50px}
+
+    /* ---- attendance on a phone ---- */
+    #screen-attendance{padding-bottom:96px}          /* clears the fixed tab bar */
+    .atabpane .panel-head{padding:9px 12px 4px}
+    .atabpane .panel-note{display:none}              /* the tab label says it already */
+    .atabpane .panel-body{padding:8px 12px 12px}
+    /* one compact row: class picker + mark-all, no stacked card */
+    .atabpane .toolbar{flex-direction:row; align-items:center; flex-wrap:nowrap; gap:7px;
+      padding:7px 9px; margin-bottom:9px}
+    .atabpane .toolbar label,.atabpane .toolbar .stamp{display:none}
+    .atabpane .toolbar select{flex:1 1 0; min-width:0; min-height:40px; padding:6px 9px; font-size:13px}
+    .atabpane .toolbar .spacer{display:none}
+    .atabpane .toolbar .btn{flex:0 0 auto; width:auto; min-height:40px; padding:0 11px; font-size:8.5px}
+    .atabpane .toolbar .class-badge{flex:1 1 auto; text-align:center; font-size:10px;
+      padding:9px 8px; white-space:normal; line-height:1.25}
+    .atabpane .panel-body>.note{display:none}        /* the tabs already explain themselves */
+    .att-list,.pc-list{max-height:none}              /* the page scrolls, not a tiny window */
+    .att-row{padding:3px 0; gap:6px}
+    .att-who b{font-size:12.5px}
+    .att-who span,.pc-who span{font-size:9px}
+    .toggle button{padding:0 10px; min-height:36px; font-size:8.5px}
+    .pc-row{padding:6px 0; gap:6px}
+    .pc-who b{font-size:12.5px}
+    .pc-reason select{padding:6px 8px; font-size:10px; min-width:0; width:100%}
+    .pc-bar{padding:8px 10px; gap:7px}
+    .pc-bar select,.pc-bar input{flex:1 1 auto; min-width:0}
+    .pc-bar input.subject{width:auto}
+    /* Save rides just above the thumb bar, with the saved/unsaved count beside it */
+    .attsave{position:sticky; bottom:calc(68px + env(safe-area-inset-bottom)); z-index:45;
+      margin-top:10px; padding:8px; border:1px solid var(--rule); border-radius:12px;
+      background:var(--panel); box-shadow:0 -8px 18px -16px rgba(1,40,82,.75)}
+    /* count above the button, so neither is squeezed */
+    .attsave-row{margin-top:0; gap:7px; flex-wrap:nowrap; flex-direction:column; align-items:stretch}
+    .attsave-row .btn{min-height:44px; padding:0 14px; font-size:9.5px; width:100%}
+    .att-count{margin:0; font-size:9.5px; text-align:left; line-height:1.35; order:-1}
+    .attsave .err{margin-top:6px; font-size:11px}
+    /* Records -> Students: a tidy 2x2 block, every box the same height */
+    .mini-tabs{display:grid; grid-template-columns:1fr 1fr; gap:6px}
+    .mini-tabs button{min-height:44px; font-size:9px; padding:0 8px; white-space:normal;
+      text-align:center; line-height:1.15}
+    .krec[data-rec="students"] .field-row{margin-bottom:8px}
     /* the staff bar is a slim row, not a card, on a phone */
     .kiosk-toolbar{background:transparent; border:0; padding:0; margin:0 0 8px;
       flex-direction:row; align-items:center; gap:8px}
@@ -1351,70 +1405,98 @@
   <!-- ============ SCREEN D · ATTENDANCE ============ -->
   <section id="screen-attendance" class="hidden">
 
-    <div class="panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Morning roll call</h2>
-        <p class="panel-note">Class teacher · who is in school today</p>
-      </div>
-      <div class="panel-body">
-        <div class="toolbar">
-          <label for="attClass">Class</label>
-          <select id="attClass"></select>
-          <span class="stamp" id="attStamp"></span>
-          <div class="spacer"></div>
-          <button class="btn ghost small" id="btnAllPresent">Mark all present</button>
+    <!-- 3 tabs: top bar on a laptop, sticky bottom bar on a phone -->
+    <nav class="ktabs" id="atabs" role="tablist" aria-label="Attendance">
+      <button class="ktab active" type="button" role="tab" aria-selected="true" data-atab="roll">
+        <span class="ktab-i" aria-hidden="true">01</span> Roll Call
+      </button>
+      <button class="ktab" type="button" role="tab" aria-selected="false" data-atab="period">
+        <span class="ktab-i" aria-hidden="true">02</span> Period Check
+      </button>
+      <button class="ktab" type="button" role="tab" aria-selected="false" data-atab="log">
+        <span class="ktab-i" aria-hidden="true">03</span> Log
+      </button>
+    </nav>
+
+    <!-- ==================== TAB 1 · ROLL CALL ==================== -->
+    <div class="atabpane" data-apane="roll">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Morning roll call</h2>
+          <p class="panel-note">Class teacher · who is in school today</p>
         </div>
-        <div id="attList" class="att-list"></div>
-        <div class="actions">
-          <button class="btn" id="btnSaveAtt">Save attendance</button>
-          <span class="att-count" id="attCount"></span>
+        <div class="panel-body">
+          <div class="toolbar">
+            <label for="attClass" id="attClassLbl">Class</label>
+            <select id="attClass"></select>
+            <span class="chip class-badge hidden" id="attClassBadge"></span>
+            <span class="stamp" id="attStamp"></span>
+            <div class="spacer"></div>
+            <button class="btn ghost small" id="btnAllPresent">Mark all present</button>
+          </div>
+          <div id="attList" class="att-list"></div>
+          <!-- saved/unsaved count rides with the button, so Save is always in reach -->
+          <div class="attsave" id="attSaveBar">
+            <div class="attsave-row">
+              <button class="btn" id="btnSaveAtt">Save attendance</button>
+              <span class="att-count" id="attCount"></span>
+            </div>
+            <div class="err" id="attErr" role="alert"></div>
+          </div>
+          <p class="note">Roll call decides who is expected at the scale: bag-check progress only counts students marked present here.</p>
         </div>
-        <div class="err" id="attErr" role="alert"></div>
-        <p class="note">Roll call decides who is expected at the scale: bag-check progress only counts students marked present here.</p>
       </div>
     </div>
 
-    <div class="panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Period check</h2>
-        <p class="panel-note">Any subject teacher · who is missing from this room</p>
-      </div>
-      <div class="panel-body">
-        <div class="pc-bar">
-          <label for="pcClass">Class</label>
-          <select id="pcClass"></select>
-          <label for="pcPeriod">Period</label>
-          <select id="pcPeriod"></select>
-          <label for="pcSubject">Subject</label>
-          <input class="subject" id="pcSubject" type="text" placeholder="e.g. Mathematics" autocomplete="off" />
+    <!-- ==================== TAB 2 · PERIOD CHECK ==================== -->
+    <div class="atabpane hidden" data-apane="period">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Period check</h2>
+          <p class="panel-note">Any subject teacher · who is missing from this room</p>
         </div>
-        <div id="pcList" class="pc-list"></div>
-        <div class="actions">
-          <button class="btn" id="btnSavePc" type="button">Save period check</button>
-          <span class="att-count" id="pcCount"></span>
+        <div class="panel-body">
+          <div class="pc-bar">
+            <label for="pcClass">Class</label>
+            <select id="pcClass"></select>
+            <label for="pcPeriod">Period</label>
+            <select id="pcPeriod"></select>
+            <label for="pcSubject">Subject</label>
+            <input class="subject" id="pcSubject" type="text" placeholder="e.g. Mathematics" autocomplete="off" />
+          </div>
+          <div id="pcList" class="pc-list"></div>
+          <div class="attsave" id="pcSaveBar">
+            <div class="attsave-row">
+              <button class="btn" id="btnSavePc" type="button">Save period check</button>
+              <span class="att-count" id="pcCount"></span>
+            </div>
+            <div class="err" id="pcErr" role="alert"></div>
+          </div>
+          <p class="note">Only children marked present in the morning roll call are listed. Mark who is actually in this room; for anyone missing, pick a reason so the class teacher can follow up.</p>
         </div>
-        <div class="err" id="pcErr" role="alert"></div>
-        <p class="note">Only children marked present in the morning roll call are listed. Mark who is actually in this room; for anyone missing, pick a reason so the class teacher can follow up.</p>
       </div>
     </div>
 
-    <div class="panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Period checks today</h2>
-        <p class="panel-note">Missing children and the reason given</p>
+    <!-- ==================== TAB 3 · LOG ==================== -->
+    <div class="atabpane hidden" data-apane="log">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Period checks today</h2>
+          <p class="panel-note">Missing children and the reason given</p>
+        </div>
+        <div class="panel-body">
+          <div id="pcLog" class="table-wrap"></div>
+        </div>
       </div>
-      <div class="panel-body">
-        <div id="pcLog" class="table-wrap"></div>
-      </div>
-    </div>
 
-    <div class="panel">
-      <div class="panel-head">
-        <h2 class="panel-title">Class presence today</h2>
-        <p class="panel-note">Every class at a glance</p>
-      </div>
-      <div class="panel-body">
-        <div id="attSummary" class="table-wrap"></div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Class presence today</h2>
+          <p class="panel-note">Every class at a glance</p>
+        </div>
+        <div class="panel-body">
+          <div id="attSummary" class="table-wrap"></div>
+        </div>
       </div>
     </div>
 
@@ -1568,7 +1650,7 @@
         <div class="panel" data-sec="students">
           <div class="panel-head">
             <h2 class="panel-title">Students</h2>
-            <p class="panel-note">Last 6 days shown as tolerance marks</p>
+            <p class="panel-note" id="stuNote">Last 6 days shown as tolerance marks</p>
           </div>
           <div class="panel-body">
             <div class="field-row">
@@ -1577,11 +1659,11 @@
                 <input id="stuSearch" type="search" placeholder="Name or admission number" autocomplete="off" />
               </div>
             </div>
-            <div class="mini-tabs">
-              <button class="active" data-filter="all">All students</button>
-              <button data-filter="missing">Not weighed</button>
-              <button data-filter="over">Over limit</button>
-              <button data-filter="alerts">Alerts</button>
+            <div class="mini-tabs" id="stuFilters" role="group" aria-label="Filter the student list">
+              <button class="active" type="button" data-filter="all" aria-pressed="true">All students<i class="mf-count" data-count="all"></i></button>
+              <button type="button" data-filter="missing" aria-pressed="false">Not weighed<i class="mf-count" data-count="missing"></i></button>
+              <button type="button" data-filter="over" aria-pressed="false">Over limit<i class="mf-count" data-count="over"></i></button>
+              <button type="button" data-filter="alerts" aria-pressed="false">Alerts<i class="mf-count" data-count="alerts"></i></button>
             </div>
             <div id="studentTable" class="table-wrap"></div>
           </div>
@@ -1806,7 +1888,7 @@
         <ul>
           <li><a href="tel:+911722791496">0172-2791496</a></li>
           <li><a href="tel:+911722792433">0172-2792433</a></li>
-          <li><a href="/cdn-cgi/l/email-protection#a6cdc4c2c7d091e6c1cbc7cfca88c5c9cb"><span class="__cf_email__" data-cfemail="9df6fff9fcebaaddfaf0fcf4f1b3fef2f0">[email&#160;protected]</span></a></li>
+          <li><a href="/cdn-cgi/l/email-protection#b9d2dbddd8cf8ef9ded4d8d0d597dad6d4"><span class="__cf_email__" data-cfemail="c6ada4a2a7b0f186a1aba7afaae8a5a9ab">[email&#160;protected]</span></a></li>
           <li><a href="https://kbdav.org/" target="_blank" rel="noopener">kbdav.org</a></li>
         </ul>
       </div>
@@ -2873,6 +2955,27 @@ function setKioskTab(tab, skipScroll){
   if (!skipScroll && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+/* ---------- attendance: three tabs, one pane at a time ---------- */
+var attTab = "roll";
+function setAttTab(tab, skipScroll){
+  if (["roll", "period", "log"].indexOf(tab) === -1) tab = "roll";
+  attTab = tab;
+  var btns = document.querySelectorAll("#atabs .ktab");
+  for (var i = 0; i < btns.length; i++){
+    var on = btns[i].getAttribute("data-atab") === tab;
+    btns[i].classList.toggle("active", on);
+    btns[i].setAttribute("aria-selected", on ? "true" : "false");
+  }
+  var panes = document.querySelectorAll("#screen-attendance .atabpane");
+  for (var j = 0; j < panes.length; j++){
+    panes[j].classList.toggle("hidden", panes[j].getAttribute("data-apane") !== tab);
+  }
+  document.body.setAttribute("data-atab", tab);
+  /* the log is read-only, so it is safe to repaint it every time it is opened */
+  if (tab === "log"){ renderPeriodLog(); renderAttSummary(); }
+  if (!skipScroll && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
 function setTodayFilter(f){
   if (["all", "waiting", "weighed", "alerts"].indexOf(f) === -1) f = "all";
   todayFilter = f;
@@ -3198,6 +3301,7 @@ function renderHistory(){
   }).join("");
 
   box.innerHTML = "<table><thead>" + head + "</thead><tbody>" + body + "</tbody></table>";
+  labelTables();
   $("histCount").textContent = rows.length + (rows.length === 1 ? " record" : " records") +
     (day === "ALL" ? "" : " on " + prettyDate(day)) +
     (showBy && shown.length ? "" : "");
@@ -3300,8 +3404,16 @@ function renderTeacher(){
   $("classSummary").innerHTML = "<table><thead><tr><th>Section</th><th>Present</th><th>Weighed</th><th>Missing</th><th>Over</th><th>Acceptance</th></tr></thead><tbody>" + classRows + "</tbody></table>";
 
   // students table
+  var counts = { all: scope.length, missing: 0, over: 0, alerts: 0 };
+  scope.forEach(function(st){
+    var c = todayChecks[st.adm];
+    var a = studentAlertState(st.adm);
+    if (pres[st.adm] && !c) counts.missing++;
+    if (c && c.status === "over") counts.over++;
+    if (a.isAlert) counts.alerts++;
+  });
   scope = sortStudentRows(scope, todayChecks);
-  var rows = "";
+  var rows = "", shown = 0;
   scope.forEach(function(st){
     var c = todayChecks[st.adm];
     var a = studentAlertState(st.adm);
@@ -3309,6 +3421,7 @@ function renderTeacher(){
     if (adminFilter === "over" && (!c || c.status !== "over")) return;
     if (adminFilter === "alerts" && !a.isAlert) return;
     if (!searchHit(st.name, st.adm)) return;
+    shown++;
     var statusCell = !pres[st.adm] ? "<span class='pill grey'>Absent</span>"
       : !c ? "<span class='pill grey'>Not weighed</span>"
       : "<span class='pill " + c.status + "'>" + (c.status==="safe"?"OK":c.status==="near"?"Close":"Over") + "</span>";
@@ -3320,6 +3433,7 @@ function renderTeacher(){
       "<td>" + (c ? round1(c.bagKg) + " kg" : "—") + "</td><td>" + (c ? round1(c.pct) + "%" : "—") + "</td>" +
       "<td>" + statusCell + "</td><td><div class='history-strip'>" + dots + "</div></td><td>" + alertCell + "</td></tr>";
   });
+  setStudentFilterState(scope.length, shown, counts);
   $("studentTable").innerHTML = rows
     ? "<table><thead><tr>" +
         "<th class='sortable' data-sort='adm'>Adm" + sortArrow("stu", "adm") + "</th>" +
@@ -3330,6 +3444,32 @@ function renderTeacher(){
         "<th class='sortable' data-sort='pct'>% limit" + sortArrow("stu", "pct") + "</th>" +
         "<th>Today</th><th>Last 6 days</th><th>Alert</th></tr></thead><tbody>" + rows + "</tbody></table>"
     : '<div class="empty">No students match this filter.</div>';
+  labelTables();        /* phones: turn the fresh table into cards before it paints */
+}
+
+/* ---------- RECORDS -> STUDENTS: active box, counts, and an honest note ---------- */
+var FILTER_LABEL = { all: "all students", missing: "not weighed", over: "over limit", alerts: "alerts" };
+function renderStudentFilters(){
+  var btns = document.querySelectorAll("#stuFilters [data-filter]");
+  for (var i = 0; i < btns.length; i++){
+    var on = btns[i].getAttribute("data-filter") === adminFilter;
+    btns[i].classList.toggle("active", on);
+    btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+  }
+}
+function setStudentFilterState(total, shown, counts){
+  renderStudentFilters();
+  var els = document.querySelectorAll("#stuFilters .mf-count");
+  for (var i = 0; i < els.length; i++){
+    var k = els[i].getAttribute("data-count");
+    els[i].textContent = (counts && counts[k] != null) ? counts[k] : "";
+  }
+  var note = $("stuNote");
+  if (note){
+    note.textContent = (adminFilter === "all" && shown === total)
+      ? "Last 6 days shown as tolerance marks"
+      : shown + " of " + total + " students · " + FILTER_LABEL[adminFilter];
+  }
 }
 
 /* ---------- ADMIN SCREEN ---------- */
@@ -3760,6 +3900,7 @@ function showView(view, skipHistory){
   } else if (view === "attendance" && loggedIn){
     buildAttClassFilter(); renderAttendance(); renderAttSummary();
     buildPeriodSelects(); renderPeriodCheck(); renderPeriodLog();
+    setAttTab(attTab, true);            /* repaint whichever tab is open */
   } else if (view === "admin" && loggedIn){
     buildAdminSelects(); renderAdmin(); renderAdminAlerts(); renderSiblings();
   } else if (view === "parent" && loggedIn){
@@ -3853,16 +3994,53 @@ function enterApp(){
 }
 
 /* ---------- ATTENDANCE MODULE ---------- */
-var attDraft = null;
+var attDraft = null, attSaved = {}, attSavedAny = false;
 
+/* Morning roll call: a class teacher takes ONE class and it is her own.
+   The admin (and the games coach, who has no class) keep the full picker.
+   The rules enforce the same split in the database - this only stops the page
+   offering a choice that would be refused. */
 function buildAttClassFilter(){
   var sel = $("attClass");
-  if (sel.options.length) return;
-  var opts = "";
-  SECTIONS.forEach(function(sec){ opts += '<option value="' + sec + '">' + sectionLabel(sec) + '</option>'; });
-  sel.innerHTML = opts;
-  if (state.session.role === "teacher" && state.session.sec) sel.value = state.session.sec;
-  sel.addEventListener("change", function(){ renderAttendance(); });
+  var s = state.session;
+  var own = (s && s.role === "teacher" && s.sec) ? s.sec : "";
+
+  if (!sel.options.length){
+    var seen = {}, opts = "";
+    var list = SECTIONS.slice();
+    if (own && list.indexOf(own) === -1) list.unshift(own);
+    list.forEach(function(sec){
+      if (seen[sec]) return;
+      seen[sec] = 1;
+      opts += '<option value="' + sec + '">' + sectionLabel(sec) + '</option>';
+    });
+    sel.innerHTML = opts;
+    sel.addEventListener("change", function(){ renderAttendance(); });
+  }
+
+  sel.disabled = !!own;
+  if (own) sel.value = own;
+
+  /* nobody without a class of their own takes a roll call: a coach, or a
+     subject teacher whose profile carries no classSection */
+  var noClass = !!(s && (s.role === "games" || (s.role === "teacher" && !s.sec)));
+  var badge = $("attClassBadge");
+  if (badge){
+    badge.classList.toggle("hidden", !own && !noClass);
+    if (own) badge.textContent = sectionLabel(own) + " — Class Teacher";
+    else if (noClass) badge.textContent = "Roll call · the class teacher writes this";
+  }
+  /* they keep the picker (to see who is in) but cannot save the morning */
+  var saveBtn = $("btnSaveAtt"), allBtn = $("btnAllPresent");
+  if (saveBtn) saveBtn.disabled = noClass;
+  if (allBtn) allBtn.disabled = noClass;
+
+  /* a locked picker is hidden rather than greyed: the badge says more than a
+     dead dropdown ever could (the value still lives on #attClass) */
+  var lbl = $("attClassLbl");
+  var locked = !!own || noClass;
+  if (lbl) lbl.classList.toggle("hidden", locked);
+  sel.classList.toggle("hidden", locked);
 }
 
 function renderAttendance(){
@@ -3872,11 +4050,13 @@ function renderAttendance(){
   var students = loadStudents().filter(function(st){ return st.sec === sec; })
                    .sort(function(a,b){ return a.roll - b.roll; });
   var recs = attendanceMap(t);
-  attDraft = {};
+  attDraft = {}; attSaved = {}; attSavedAny = false;
   var html = "";
   students.forEach(function(st){
     var r = recs[st.adm], present = r ? !!r.present : true;
     attDraft[st.adm] = present;
+    attSaved[st.adm] = present;
+    if (r) attSavedAny = true;
     html += "<div class='att-row' data-adm='" + st.adm + "'>" +
               "<div class='att-who'><b>" + esc(st.name) + "</b>" +
                 "<span>Adm " + st.adm + " · Roll " + st.roll + "</span></div>" +
@@ -3906,16 +4086,47 @@ function renderAttendance(){
   updateAttCount();
 }
 
+/* the bar says what the server has: "3 unsaved" until the write lands, then "saved" */
+function saveBarTag(changed, anySaved){
+  if (changed) return "<span class='unsaved'>" + changed + " unsaved</span>";
+  return anySaved ? "<span class='savedtag'>saved</span>" : "";
+}
+function markSaveBar(id, changed){
+  var bar = $(id);
+  if (bar) bar.classList.toggle("dirty", changed > 0);
+}
 function updateAttCount(){
   if (!attDraft) return;
-  var present = 0, total = 0;
-  Object.keys(attDraft).forEach(function(k){ total++; if (attDraft[k]) present++; });
-  $("attCount").innerHTML = "<b>" + present + "</b> present · <b>" + (total - present) + "</b> absent of " + total;
+  var present = 0, total = 0, changed = 0;
+  Object.keys(attDraft).forEach(function(k){
+    total++;
+    if (attDraft[k]) present++;
+    if (attSaved[k] !== undefined && attSaved[k] !== attDraft[k]) changed++;
+  });
+  var tag = saveBarTag(changed, attSavedAny);
+  $("attCount").innerHTML = "<b>" + present + "</b> present · <b>" + (total - present) + "</b> absent of " + total +
+    (tag ? " · " + tag : "");
+  markSaveBar("attSaveBar", changed);
 }
 
 function saveAttendanceNow(){
   var sec = $("attClass").value;
   if (!attDraft) return;
+  /* refuse before the write: the rules would refuse it anyway, but the
+     teacher should read why instead of seeing a permission error */
+  var s = state.session;
+  if (s && s.role === "teacher" && (!s.sec || sec !== s.sec)){
+    setMsg($("attErr"), "NOT SAVED — " + (s.sec
+      ? "only the class teacher of " + sectionLabel(sec) + " can take that roll call."
+      : "the morning roll call belongs to the class teacher, and you have no class of your own.")
+      + " Period checks for any class are on the Period Check tab.", false);
+    return;
+  }
+  if (s && s.role === "games"){
+    setMsg($("attErr"), "NOT SAVED — a coach does not take the morning roll call. " +
+      "Use the Period Check tab to record who is missing from a room.", false);
+    return;
+  }
   var btn = $("btnSaveAtt");
   var label = btn ? btn.textContent : "";
   if (btn){ btn.disabled = true; btn.textContent = "Saving…"; }
@@ -3956,14 +4167,16 @@ function renderAttSummary(){
     var absent = sum.taken ? sum.absent : 0;
     tot.st += inSec.length; tot.p += present; tot.a += absent;
     rows += "<tr><td>" + sectionLabel(sec) + "</td><td>" + inSec.length + "</td><td><b>" + present + "</b></td><td>" + absent + "</td>" +
-      "<td>" + (sum.taken ? (editorLabel(sum.byId, sum.by) + " · " + sum.at) : "<span class='muted'>roll call not taken</span>") + "</td></tr>";
+      "<td>" + (sum.taken ? (editorLabel(sum.byId, sum.by) + (sum.at ? " · " + sum.at : ""))
+                          : "<span class='muted'>roll call not taken</span>") + "</td></tr>";
   });
   rows += "<tr><td><b>All classes</b></td><td>" + tot.st + "</td><td><b>" + tot.p + "</b></td><td>" + tot.a + "</td><td></td></tr>";
   $("attSummary").innerHTML = "<table><thead><tr><th>Class</th><th>Students</th><th>Present</th><th>Absent</th><th>Marked by</th></tr></thead><tbody>" + rows + "</tbody></table>";
+  labelTables();
 }
 
 /* ---------- PERIOD CHECK (any subject teacher) ---------- */
-var pcDraft = null;
+var pcDraft = null, pcSaved = [], pcSavedAny = false;
 var PC_REASONS = ["Not known", "Bunking", "Extra class · other teacher", "Washroom", "Sick room", "Office work"];
 
 function buildPeriodSelects(){
@@ -4002,7 +4215,7 @@ function renderPeriodCheck(){
   });
   if (sbj) $("pcSubject").value = sbj;
 
-  pcDraft = [];
+  pcDraft = []; pcSaved = []; pcSavedAny = !!Object.keys(existing).length;
   var html = "";
   students.forEach(function(st){
     if (!pres[st.adm]){
@@ -4047,9 +4260,11 @@ function renderPeriodCheck(){
       }
       reasonSel.addEventListener("change", function(){
         for (var k = 0; k < pcDraft.length; k++){ if (pcDraft[k].adm === adm) pcDraft[k].reason = this.value; }
+        updatePcCount();
       });
     })(rows[i]);
   }
+  pcSaved = pcDraft.map(function(m){ return { adm: m.adm, inRoom: m.inRoom, reason: m.reason }; });
   $("pcErr").className = "err";
   $("pcErr").textContent = "";
   updatePcCount();
@@ -4058,7 +4273,15 @@ function renderPeriodCheck(){
 function updatePcCount(){
   if (!pcDraft) return;
   var missing = pcDraft.filter(function(m){ return !m.inRoom; }).length;
-  $("pcCount").innerHTML = "<b>" + (pcDraft.length - missing) + "</b> in room · <b>" + missing + "</b> missing of " + pcDraft.length;
+  var changed = 0;
+  pcDraft.forEach(function(m, i){
+    var was = pcSaved[i];
+    if (!was || was.adm !== m.adm || was.inRoom !== m.inRoom || was.reason !== m.reason) changed++;
+  });
+  var tag = saveBarTag(changed, pcSavedAny);
+  $("pcCount").innerHTML = "<b>" + (pcDraft.length - missing) + "</b> in room · <b>" + missing + "</b> missing of " + pcDraft.length +
+    (tag ? " · " + tag : "");
+  markSaveBar("pcSaveBar", changed);
 }
 
 function savePeriodCheckNow(){
@@ -4115,6 +4338,7 @@ function renderPeriodLog(){
       "</td><td>" + esc(editorLabel(g.byId, g.by)) + "</td><td><b>" + g.inRoom + "</b> of " + g.total + "</td><td>" + names + "</td></tr>";
   });
   $("pcLog").innerHTML = "<table><thead><tr><th>Time</th><th>Class</th><th>Subject · period</th><th>Teacher</th><th>In room</th><th>Missing</th></tr></thead><tbody>" + rows + "</tbody></table>";
+  labelTables();
 }
 
 /* ---------- WEIGH-IN PROGRESS (present students only) ---------- */
@@ -4866,12 +5090,18 @@ function initChat(){
   $("histDate").addEventListener("change", renderHistory);
   $("histStatus").addEventListener("change", renderHistory);
 
-  var fbtns = document.querySelectorAll("#screen-teacher .mini-tabs button");
+  $("atabs").addEventListener("click", function(e){
+    var b = e.target && e.target.closest ? e.target.closest(".ktab") : null;
+    if (b) setAttTab(b.getAttribute("data-atab"));
+  });
+
+  /* Records -> Students: these boxes used to hang off a section that no longer
+     exists, so every tap was a dead click. They now repaint the student table. */
+  var fbtns = document.querySelectorAll("#stuFilters [data-filter]");
   for (var i = 0; i < fbtns.length; i++){
     fbtns[i].addEventListener("click", function(){
-      for (var j = 0; j < fbtns.length; j++) fbtns[j].classList.remove("active");
-      this.classList.add("active");
       adminFilter = this.getAttribute("data-filter");
+      renderStudentFilters();
       renderTeacher();
     });
   }
@@ -4893,6 +5123,6 @@ function initChat(){
 });
 
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f1e490bb21251f',t:'MTc5ODEzOTI4Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f1e490bb21251f',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f22c594a93ca48',t:'MTc5ODE0MjIyNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f22c594a93ca48',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

@@ -558,6 +558,8 @@
   .pc-reason{margin-top:5px}
   .pc-reason select{width:auto; min-width:170px; max-width:100%; padding:4px 7px; font-size:10.5px;
     border-color:var(--amber-line); color:var(--amber)}
+  /* narrow phones: let the reason box use the row instead of forcing it wide */
+  @media(max-width:360px){ .pc-reason select{min-width:0; width:100%} }
   .reason-tag{display:inline-block; border:1px solid var(--amber-line); color:var(--amber);
     background:var(--amber-wash); border-radius:999px; font-family:var(--mono); font-size:8px; letter-spacing:.08em;
     text-transform:uppercase; padding:1px 7px; margin-left:4px}
@@ -876,7 +878,9 @@
   .mast .tools{grid-column:1 / -1; justify-self:stretch; display:flex; align-items:center;
     justify-content:flex-end; gap:7px; flex-wrap:nowrap}
   .account{width:auto; margin-left:0; gap:8px; min-width:0}
-  .who-wrap{min-width:0; max-width:150px}
+  .who-wrap{min-width:0; max-width:none;            /* long names wrap instead of clipping */
+    overflow-wrap:anywhere; line-height:1.3}
+  #whoName{white-space:normal}
   .who-line1{font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .who-line2{font-size:8px; letter-spacing:.08em}
   .avatar{width:26px; height:26px; flex-basis:26px}
@@ -1313,17 +1317,17 @@
 
   <!-- ============ SCREEN C · KIOSK / WEIGH-IN ============ -->
     <div class="toolbar sections">
-      <label for="secPick">Section</label>
+      <label for="secPick">View</label>
       <select id="secPick">
-        <option value="bags">Bag weigh-in</option>
+        <option value="bags">Weigh-in</option>
         <option value="queue">Today's line-up</option>
-        <option value="alerts">Repeat heavy-bag alerts</option>
-        <option value="missing">Bags not weighed yet</option>
-        <option value="summary">Class summary — acceptance</option>
+        <option value="alerts">Heavy-bag alerts</option>
+        <option value="summary">Class summary</option>
         <option value="students">Students</option>
         <option value="history">History</option>
         <option value="all">Show everything</option>
-        <option value="none">— nothing open —</option>
+        <!-- not offered: the code still sets this when every panel is closed -->
+        <option value="none" hidden></option>
       </select>
     </div>
 
@@ -1678,7 +1682,7 @@
         <ul>
           <li><a href="tel:+911722791496">0172-2791496</a></li>
           <li><a href="tel:+911722792433">0172-2792433</a></li>
-          <li><a href="/cdn-cgi/l/email-protection#016a636560773641666c60686d2f626e6c"><span class="__cf_email__" data-cfemail="244f4640455213644349454d480a474b49">[email&#160;protected]</span></a></li>
+          <li><a href="/cdn-cgi/l/email-protection#513a333530276611363c30383d7f323e3c"><span class="__cf_email__" data-cfemail="4d262f292c3b7a0d2a202c2421632e2220">[email&#160;protected]</span></a></li>
           <li><a href="https://kbdav.org/" target="_blank" rel="noopener">kbdav.org</a></li>
         </ul>
       </div>
@@ -2037,7 +2041,25 @@ function scheduleLabels(){
 
 function round1(n){ return Math.round(n*10)/10; }
 function dateStr(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
-function todayStr(){ return dateStr(new Date()); }
+/* The register day comes from the school's server, not from this device's clock.
+   DB.syncClock() reads the time a freshly issued Firebase token was signed and
+   stores the difference here; a laptop whose date is wrong can then never file a
+   weigh-in under the wrong day. Falls back to the device clock when offline. */
+var CLOCK_OFFSET_MS = 0;
+var CLOCK_SYNCED_AT = 0;
+var CLOCK_TOLERANCE_MIN = 3;
+/* the register day is IST (UTC+5:30) everywhere - the same clock firestore.rules
+   compares against - so a device set to another timezone cannot file a row the
+   database will refuse */
+var IST_OFFSET_MS = 330 * 60 * 1000;
+function istDateStr(ms){
+  var t = new Date(ms + IST_OFFSET_MS);
+  return t.getUTCFullYear() + "-" + String(t.getUTCMonth() + 1).padStart(2, "0") + "-" +
+         String(t.getUTCDate()).padStart(2, "0");
+}
+function deviceDateStr(){ return istDateStr(Date.now()); }
+function todayStr(){ return istDateStr(Date.now() + CLOCK_OFFSET_MS); }
+function clockOffMinutes(){ return Math.round(CLOCK_OFFSET_MS / 60000); }
 function addDays(ds, delta){
   var p = ds.split("-");
   var d = new Date(+p[0], +p[1]-1, +p[2]);
@@ -2241,19 +2263,21 @@ function attendanceSummary(sec, date){
   var recs = loadAttendance().filter(function(r){ return r.date === date && r.sec === sec && r.kind !== "period"; });
   var present = recs.filter(function(r){ return r.present; }).length;
   return { taken: recs.length > 0, marked: recs.length, present: present,
-           absent: recs.length - present, by: recs.length ? recs[0].by : "", at: recs.length ? recs[0].at : "" };
+           absent: recs.length - present,
+           by: recs.length ? recs[0].by : "", byId: recs.length ? recs[0].byId : "",
+           at: recs.length ? recs[0].at : "" };
 }
 function saveRollCall(sec, marks, byName){
-  if (!backendLive()){ return Promise.resolve(); }
-  return DB.attendance.saveRollCall(sec, marks, byName).then(function(){ enterApp(); })
-    .catch(function(e){ console.warn("roll call", e); });
+  /* rejections are handed back to the caller: the screen must not say "Saved"
+     unless the database accepted it */
+  if (!backendLive()){ return Promise.reject(new Error("db/offline")); }
+  return DB.attendance.saveRollCall(sec, marks, byName).then(function(){ enterApp(); });
 }
 
 /* period check: same day, same class, same period -> replaced */
 function savePeriodCheck(sec, period, subject, marks, byName){
-  if (!backendLive()){ return Promise.resolve(); }
-  return DB.attendance.savePeriodCheck(sec, period, subject, marks, byName).then(function(){ enterApp(); })
-    .catch(function(e){ console.warn("period check", e); });
+  if (!backendLive()){ return Promise.reject(new Error("db/offline")); }
+  return DB.attendance.savePeriodCheck(sec, period, subject, marks, byName).then(function(){ enterApp(); });
 }
 
 /* -- teacher accounts live in Firestore (users/{uid}); see db.js -- */
@@ -2261,9 +2285,20 @@ function savePeriodCheck(sec, period, subject, marks, byName){
 
 /* ---------- VERDICT ENGINE ---------- */
 function limitFor(cls){ var p = POLICY_LIMITS[cls]; return p ? p.max : 4.5; }
+/* a class the policy table doesn't know (a typo in the real roster, a new
+   section) must not break the weigh-in: fall back to the default limit */
+function policyFor(cls){
+  var p = POLICY_LIMITS[cls];
+  if (p) return p;
+  var max = limitFor(cls);
+  return { min: Math.round(max * 0.55 * 10) / 10, max: max };
+}
+/* Deliberately written the way firestore.rules computes it (pct = kg / limit)
+   so the page and the database can never disagree about a verdict. */
 function classify(bagKg, limitKg){
-  if (bagKg > limitKg) return "over";
-  if (bagKg >= limitKg * 0.85) return "near";
+  var pct = bagKg / limitKg;
+  if (pct > 1) return "over";
+  if (pct >= 0.85) return "near";
   return "safe";
 }
 var TIPS_OVER = [
@@ -2333,7 +2368,7 @@ function setLoginRole(role){
     ? "Google sign-in with the school's kbdav.org account is planned for parents too. Until it is connected, use the admission number."
     : "Log in with your teacher ID — for example T01. Google sign-in is not connected yet.";
   $("loginHint").innerHTML = parent
-    ? "Parents: log in with your child's <b>admission number</b> as both the ID and the password. Siblings share one login."
+    ? "Parents: the ID is your child's <b>admission number</b> (for example 10001). The password is the one the school gave you — the register never sets it. Siblings share one login."
     : "Parents: choose <b>Parent</b> above and log in with your child's admission number.";
 }
 
@@ -2376,6 +2411,7 @@ function onTeacherLogin(){
 /* one place that turns a Firestore profile into the session the screens use */
 function applyProfile(p){
   if (!p) return;
+  CLOCK_SYNCED_AT = 0;                            /* a fresh sign-in re-reads the server clock */
   if (p.role === "parent"){
     var adm = String(p.admissionNo || "");
     state.session = { role: "parent", id: adm, name: p.name || "Parent", phone: "", children: adm ? [adm] : [] };
@@ -2486,13 +2522,42 @@ function initTheme(){
   }
   applyTheme(saved, false);
 }
+/* ---------- REGISTER DAY (server time, not the device clock) ---------- */
+function clockWarningHtml(){
+  var off = clockOffMinutes();
+  if (Math.abs(off) < CLOCK_TOLERANCE_MIN) return "";
+  var dir = off > 0 ? (off + " minutes behind") : (Math.abs(off) + " minutes ahead");
+  var spread = Math.abs(off) >= 24 * 60
+    ? Math.round(Math.abs(off) / (24 * 60)) + " day(s)"
+    : Math.abs(off) + " minutes";
+  return " <span class=\"bad\" title=\"This device's clock disagrees with the school server, so the register ignores it.\">" +
+         "· this device's clock is " + (Math.abs(off) >= 24*60 ? spread : dir) + " — using the school server's date</span>";
+}
+function regDayHtml(){
+  return "<span id=\"regDay\"> · Register day: <b>" + prettyDate(todayStr()) + "</b>" + clockWarningHtml() + "</span>";
+}
+/* ask the backend for the server's time; reload once if the day actually changes */
+function applyServerClock(force){
+  if (!(window.DB && DB.syncClock)) return Promise.resolve(CLOCK_OFFSET_MS);
+  var now = Date.now();
+  if (!force && CLOCK_SYNCED_AT && (now - CLOCK_SYNCED_AT) < 10 * 60 * 1000) return Promise.resolve(CLOCK_OFFSET_MS);
+  CLOCK_SYNCED_AT = now;
+  var before = todayStr();
+  return DB.syncClock().then(function (off) {
+    CLOCK_OFFSET_MS = (typeof off === "number" && isFinite(off)) ? off : 0;
+    if (state.session) renderKioskScope();
+    if (todayStr() !== before) return (DB.reload ? DB.reload() : Promise.resolve());
+    return null;
+  }).catch(function () { return null; });
+}
 function renderKioskScope(){
   var s = state.session;
   var secs = allowedSections();
   var labels = secs.map(sectionLabel).join(", ");
-  $("kioskScope").innerHTML = (s.role === "teacher")
+  $("kioskScope").innerHTML = ((s.role === "teacher")
     ? "Logged in as <b>" + esc(s.name) + "</b> — only students of <b>" + sectionLabel(s.sec) + "</b> can weigh their bags here."
-    : "Logged in as <b>" + esc(s.name) + "</b> — students from <b>" + secs.length + " sections</b> can weigh their bags here (" + labels + ").";
+    : "Logged in as <b>" + esc(s.name) + "</b> — students from <b>" + secs.length + " sections</b> can weigh their bags here (" + labels + ").")
+    + regDayHtml();
 
   // quick chips: five sample admission numbers from allowed sections
   var students = loadStudents().filter(function(st){ return secs.indexOf(st.sec) !== -1; });
@@ -2516,7 +2581,9 @@ function lookupStudent(){
   $("checkErr").textContent = "";
   currentStudent = null;
   $("stuPreview").classList.add("hidden");
-
+  /* a new admission number means the old verdict is history — never let a stale
+     "within the limit" card sit next to a fresh weight */
+  $("verdict").classList.remove("show");
   if (!adm) return;
 
   var st = resolveStudent(adm);
@@ -2536,7 +2603,7 @@ function lookupStudent(){
   $("stuName").textContent = st.name;
   $("stuMeta").textContent = "Adm " + st.adm + " · " + sectionLabel(st.sec) + " · Roll " + st.roll;
   var lim = limitFor(st.cls);
-  $("stuLimit").textContent = "Allowed: " + POLICY_LIMITS[st.cls].min + "–" + lim + " kg";
+  $("stuLimit").textContent = "Allowed: " + policyFor(st.cls).min + "–" + lim + " kg";
   $("stuPreview").classList.remove("hidden");
 
   var todays = findTodayCheck(st.adm);
@@ -2563,35 +2630,48 @@ function onCheck(){
   if (bagKg > 30){ $("checkErr").textContent = "That looks too heavy for a school bag — please check the number."; return; }
 
   var st = currentStudent;
-  var limit = limitFor(st.cls);
+  var limit = policyFor(st.cls).max;
   var pct = (bagKg / limit) * 100;
   var status = classify(bagKg, limit);
 
   if (!backendLive()){ $("checkErr").textContent = backendMessage(); return; }
+
+  /* the verdict is shown only AFTER the database accepts the row, so a refused
+     save can never look like a successful one */
+  var btn = $("btnCheck");
+  var btnLabel = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Saving…";
 
   /* one document per student per day: bagChecks/{date}_{admissionNo} */
   DB.checks.save({
     adm: st.adm, date: todayStr(),
     bagKg: bagKg, limitKg: limit, status: status
   }).then(function () {
+    btn.disabled = false;
+    btn.textContent = btnLabel;
+    justSavedAdm = st.adm;
+    setTimeout(function(){ justSavedAdm = null; }, 1500);
+
+    showVerdict(status, bagKg, limit, pct, st);
+    if (state.session.role === "admin") renderAdmin();
+    else renderTeacher();                    /* keep the teacher's counters honest after a save */
+
+    // kiosk reset: clear for next student, keep the verdict visible
+    $("inpAdm").value = "";
+    $("inpBag").value = "";
+    currentStudent = null;
+    $("stuPreview").classList.add("hidden");
+    $("inpAdm").focus();
+
     refreshAfterData();
   }).catch(function (e) {
-    $("checkErr").textContent = friendlyError(e);
+    btn.disabled = false;
+    btn.textContent = btnLabel;
+    $("verdict").classList.remove("show");   /* no stale card left standing */
+    $("checkErr").textContent = "NOT SAVED — " + friendlyError(e) + " The weight is still in the box: press Save bag weight again.";
+    renderKioskQueue();
   });
-  justSavedAdm = st.adm;
-  setTimeout(function(){ justSavedAdm = null; }, 1500);
-
-  showVerdict(status, bagKg, limit, pct, st);
-  renderKioskQueue();
-  if (state.session.role === "admin") renderAdmin();
-  else renderTeacher();                    /* keep the teacher's counters honest after a save */
-
-  // kiosk reset: clear for next student, keep the verdict visible
-  $("inpAdm").value = "";
-  $("inpBag").value = "";
-  currentStudent = null;
-  $("stuPreview").classList.add("hidden");
-  $("inpAdm").focus();
 }
 
 function showVerdict(status, bagKg, limit, pct, st){
@@ -2843,9 +2923,9 @@ function renderHistory(){
       "<td class='h-limit'>" + round1(c.limitKg) + " kg</td>" +
       "<td class='h-pct'>" + Math.round(c.pct) + "%</td>" +
       "<td class='h-result " + c.status + "'>" + histLabel(c.status) + "</td>" +
-      (showBy ? "<td class='h-by muted'>" + (c.by || "—") + "</td>" : "") +
+      (showBy ? "<td class='h-by muted'>" + editorShort(c.byId, c.by) + "</td>" : "") +
       "<td class='h-extra'>Adm " + c.adm + " · " + sectionLabel(c.sec) + " · limit " + round1(c.limitKg) +
-        " kg · " + Math.round(c.pct) + "% of limit" + (showBy && c.by ? " · by " + esc(c.by) : "") + "</td>" +
+        " kg · " + Math.round(c.pct) + "% of limit" + (showBy && (c.byId || c.by) ? " · by " + esc(editorLabel(c.byId, c.by)) : "") + "</td>" +
       "</tr>";
   }).join("");
 
@@ -2856,6 +2936,16 @@ function renderHistory(){
   $("histNote").textContent = rows.length > HIST_CAP
     ? "Showing the newest " + HIST_CAP + " of " + rows.length + ". Pick a single day or a result to see the rest."
     : "";
+}
+/* Who did it, for every table: "T01 · Miss Kiran", or whichever half we have.
+   A raw Firebase uid is never shown - the rows carry byId / by (name). */
+function editorLabel(byId, byName){
+  var id = String(byId || "").trim(), nm = String(byName || "").trim();
+  if (id && nm && id.toLowerCase() !== nm.toLowerCase()) return id + " · " + nm;
+  return id || nm || "—";
+}
+function editorShort(byId, byName){
+  return String(byId || "").trim() || String(byName || "").trim() || "—";
 }
 function prettyDate(d){
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || "");
@@ -3204,7 +3294,9 @@ function renderParent(){
   var att = attendanceMap(t)[st.adm];
   $("parAttToday").textContent = att ? (att.present ? "Present" : "Absent") : "Not marked";
   $("parAttBox").className = att ? (att.present ? "ok" : "over") : "";
-  $("parAttBy").textContent = att ? "Marked " + (att.at || "") + (att.by ? " · " + att.by : "") : "Roll call not taken yet";
+  $("parAttBy").textContent = att
+    ? "Marked " + (att.at || "") + ((att.byId || att.by) ? " · " + editorLabel(att.byId, att.by) : "")
+    : "Roll call not taken yet";
 
   var today = null, checks = loadChecks().filter(function(c){ return c.adm === st.adm; });
   checks.forEach(function(c){ if (c.date === t) today = c; });
@@ -3213,7 +3305,7 @@ function renderParent(){
     $("parBagToday").textContent = round1(today.bagKg) + " kg";
     $("parBagBox").className = today.status;
     $("parBagWhen").textContent = Math.round(today.pct) + "% of the " + round1(limit) + " kg limit" +
-      (today.by ? " · " + today.by : "");
+      ((today.byId || today.by) ? " · " + editorLabel(today.byId, today.by) : "");
   } else {
     $("parBagToday").textContent = "Not weighed";
     $("parBagBox").className = "";
@@ -3259,7 +3351,7 @@ function renderParent(){
           "<td><b>" + round1(c.bagKg) + " kg</b></td><td>" + round1(c.limitKg) + " kg</td>" +
           "<td>" + Math.round(c.pct) + "%</td>" +
           "<td class='par-res " + c.status + "'>" + histLabel(c.status) + "</td>" +
-          "<td class='muted'>" + (c.by || "—") + "</td></tr>";
+          "<td class='muted'>" + esc(editorLabel(c.byId, c.by)) + "</td></tr>";
       }).join("") + "</tbody></table>"
     : "<table><tbody><tr><td class='muted'>No bag checks on record yet.</td></tr></tbody></table>";
 
@@ -3271,7 +3363,7 @@ function renderParent(){
       arecs.map(function(r){
         return "<tr class='" + (r.date === t ? "today" : "") + "'><td>" + prettyDate(r.date) + "</td>" +
           "<td class='par-res " + (r.present ? "safe" : "over") + "'>" + (r.present ? "Present" : "Absent") + "</td>" +
-          "<td class='muted'>" + (r.by || "—") + "</td><td class='muted'>" + (r.at || "—") + "</td></tr>";
+          "<td class='muted'>" + esc(editorLabel(r.byId, r.by)) + "</td><td class='muted'>" + (r.at || "—") + "</td></tr>";
       }).join("") + "</tbody></table>"
     : "<table><tbody><tr><td class='muted'>No attendance on record yet.</td></tr></tbody></table>";
 }
@@ -3356,6 +3448,12 @@ function countUp(el, to, fmt, dur){
 function showView(view, skipHistory){
   var s = state.session;
   var loggedIn = !!s;
+  /* the editable screens are staff-only; a parent gets their own page whatever
+     the caller asked for (a stale intent, a footer link, a restored view) */
+  if (loggedIn && s.role === "parent" && (view === "bags" || view === "attendance" || view === "admin")){
+    state.intent = null;
+    view = "parent";
+  }
   var prev = state.view;
   if (!skipHistory && prev && prev !== view) viewHistory.push(prev);
   state.view = view;
@@ -3433,6 +3531,7 @@ function goProgram(view){
 
 function enterApp(){
   applySectionsFromData();
+  if (state.session) applyServerClock();          /* the register day comes from the server */
   var s = state.session;
   var av = $("avatar");
 
@@ -3468,11 +3567,15 @@ function enterApp(){
     if (b) b.classList.toggle("hidden", !isAdmin);
   });
 
-  if (state.intent){ state.view = state.intent; state.intent = null; }
-  if (s.role === "parent" && (!state.view || state.view === "login" || state.view === "home")){
+  /* A parent only ever sees their own child: decide that FIRST, throw away any
+     queued destination (a parent who was sent to the attendance screen before
+     logging in must not land there), then apply intent for everybody else. */
+  if (s.role === "parent"){
+    state.intent = null;
     state.view = "parent";
-  } else if (!state.view || state.view === "login" || state.view === "home"){
-    state.view = "home";
+  } else {
+    if (state.intent){ state.view = state.intent; state.intent = null; }
+    if (!state.view || state.view === "login" || state.view === "home") state.view = "home";
   }
   showView(state.view);
 }
@@ -3541,13 +3644,22 @@ function updateAttCount(){
 function saveAttendanceNow(){
   var sec = $("attClass").value;
   if (!attDraft) return;
-  saveRollCall(sec, attDraft, state.session.name);
+  var btn = $("btnSaveAtt");
+  var label = btn ? btn.textContent : "";
+  if (btn){ btn.disabled = true; btn.textContent = "Saving…"; }
   $("attErr").textContent = "";
-  renderAttSummary();
   var keep = $("attList").scrollTop;
-  renderAttendance();
-  $("attList").scrollTop = keep;
-  setMsg($("attErr"), "Saved — " + sectionLabel(sec) + " roll call updated.", true);
+  /* "Saved" is printed only once Firestore has accepted the write */
+  saveRollCall(sec, attDraft, state.session.name).then(function(){
+    renderAttSummary();
+    renderAttendance();
+    $("attList").scrollTop = keep;
+    setMsg($("attErr"), "Saved — " + sectionLabel(sec) + " roll call updated.", true);
+  }).catch(function(e){
+    setMsg($("attErr"), "NOT SAVED — " + friendlyError(e) + " The marks are still on screen; press Save again.", false);
+  }).then(function(){
+    if (btn){ btn.disabled = false; btn.textContent = label; }
+  });
 }
 
 function markAllPresent(){
@@ -3572,7 +3684,7 @@ function renderAttSummary(){
     var absent = sum.taken ? sum.absent : 0;
     tot.st += inSec.length; tot.p += present; tot.a += absent;
     rows += "<tr><td>" + sectionLabel(sec) + "</td><td>" + inSec.length + "</td><td><b>" + present + "</b></td><td>" + absent + "</td>" +
-      "<td>" + (sum.taken ? (sum.by + " · " + sum.at) : "<span class='muted'>roll call not taken</span>") + "</td></tr>";
+      "<td>" + (sum.taken ? (editorLabel(sum.byId, sum.by) + " · " + sum.at) : "<span class='muted'>roll call not taken</span>") + "</td></tr>";
   });
   rows += "<tr><td><b>All classes</b></td><td>" + tot.st + "</td><td><b>" + tot.p + "</b></td><td>" + tot.a + "</td><td></td></tr>";
   $("attSummary").innerHTML = "<table><thead><tr><th>Class</th><th>Students</th><th>Present</th><th>Absent</th><th>Marked by</th></tr></thead><tbody>" + rows + "</tbody></table>";
@@ -3680,14 +3792,23 @@ function updatePcCount(){
 function savePeriodCheckNow(){
   if (!pcDraft) return;
   var sec = $("pcClass").value, period = $("pcPeriod").value, subject = $("pcSubject").value.trim();
-  savePeriodCheck(sec, period, subject, pcDraft, state.session.name);
+  var btn = $("btnSavePc");
+  var label = btn ? btn.textContent : "";
+  if (btn){ btn.disabled = true; btn.textContent = "Saving…"; }
   var missing = pcDraft.filter(function(m){ return !m.inRoom; }).length;
   var inRoom = pcDraft.length - missing;
-  renderPeriodLog();
-  renderPeriodCheck();          // repaints the list, then we print the message
-  renderAttSummary();
-  setMsg($("pcErr"), "Saved — " + inRoom + " of " + pcDraft.length + " in room" +
-    (missing ? ", " + missing + " missing." : "."), true);
+  /* the message waits for the database, so a refused write cannot look saved */
+  savePeriodCheck(sec, period, subject, pcDraft, state.session.name).then(function(){
+    renderPeriodLog();
+    renderPeriodCheck();        // repaints the list, then we print the message
+    renderAttSummary();
+    setMsg($("pcErr"), "Saved — " + inRoom + " of " + pcDraft.length + " in room" +
+      (missing ? ", " + missing + " missing." : "."), true);
+  }).catch(function(e){
+    setMsg($("pcErr"), "NOT SAVED — " + friendlyError(e) + " Press Save again.", false);
+  }).then(function(){
+    if (btn){ btn.disabled = false; btn.textContent = label; }
+  });
 }
 
 function renderPeriodLog(){
@@ -3699,9 +3820,9 @@ function renderPeriodLog(){
   }
   var groups = {}, order = [];
   recs.forEach(function(r){
-    var key = r.sec + "|" + r.period + "|" + r.by + "|" + r.at;
+    var key = r.sec + "|" + r.period + "|" + r.byId + "|" + r.by + "|" + r.at;
     if (!groups[key]){
-      groups[key] = { sec: r.sec, period: r.period, subject: r.subject, by: r.by, at: r.at, total: 0, inRoom: 0, missing: [] };
+      groups[key] = { sec: r.sec, period: r.period, subject: r.subject, by: r.by, byId: r.byId, at: r.at, total: 0, inRoom: 0, missing: [] };
       order.push(key);
     }
     var g = groups[key];
@@ -3719,7 +3840,7 @@ function renderPeriodLog(){
       return nm + " <span class='" + cls + "'>" + r.reason + "</span>";
     }).join("<br>") || "—";
     rows += "<tr><td>" + g.at + "</td><td>" + sectionLabel(g.sec) + "</td><td>" + g.subject + " · P" + g.period +
-      "</td><td>" + esc(g.by) + "</td><td><b>" + g.inRoom + "</b> of " + g.total + "</td><td>" + names + "</td></tr>";
+      "</td><td>" + esc(editorLabel(g.byId, g.by)) + "</td><td><b>" + g.inRoom + "</b> of " + g.total + "</td><td>" + names + "</td></tr>";
   });
   $("pcLog").innerHTML = "<table><thead><tr><th>Time</th><th>Class</th><th>Subject · period</th><th>Teacher</th><th>In room</th><th>Missing</th></tr></thead><tbody>" + rows + "</tbody></table>";
 }
@@ -4461,7 +4582,7 @@ function initChat(){
     var box = th.closest(".table-wrap");
     onSortClick(box && box.id === "histTable" ? "hist" : "stu", th.getAttribute("data-sort"));
   });
-  foldPanels("bags");
+  foldPanels("bags");        /* one panel on a phone, and the same on a laptop */
   measureHead();
   window.addEventListener("resize", measureHead);
   window.addEventListener("load", measureHead);
@@ -4500,6 +4621,6 @@ function initChat(){
 });
 
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cf8e480c3f7e88',t:'MTc5Nzc3OTIzNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cf8e480c3f7e88',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f1b0c4697f32c2',t:'MTc5ODEzNzE2NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f1b0c4697f32c2',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>

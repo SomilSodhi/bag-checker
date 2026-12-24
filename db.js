@@ -117,8 +117,10 @@
   }
 
   function verdictFor(kg, limit) {
-    if (kg > limit) return "over";
-    if (kg >= limit * 0.85) return "near";
+    /* same arithmetic as firestore.rules, so a verdict cannot be refused */
+    var pct = Number(kg) / Number(limit);
+    if (pct > 1) return "over";
+    if (pct >= 0.85) return "near";
     return "safe";
   }
 
@@ -193,17 +195,18 @@
       status: d.verdict || verdictFor(kg, limit),
       date: d.date || "",
       at: d.date ? d.date + "T08:10" : "",
-      by: userName(users, d.checkedBy),
-      byId: d.checkedBy || ""
+      by: d.checkedByName || userName(users, d.checkedBy),
+      byId: d.checkedById || "",
+      byUid: d.checkedBy || ""
     };
   }
 
   function userName(users, uid) {
     if (!uid) return "";
     for (var i = 0; i < (users || []).length; i++) {
-      if (users[i].uid === uid || users[i].id === uid) return users[i].name || uid;
+      if (users[i].uid === uid || users[i].id === uid) return users[i].name || users[i].id || "";
     }
-    return uid;
+    return "";                                  /* never show a raw uid in the UI */
   }
 
   /* attendance/{date_adm} -> the flat records the UI counts with.
@@ -217,7 +220,8 @@
       rows.push(Object.assign({}, base, {
         kind: "morning",
         present: !!d.morning,
-        by: d.markedBy || "",
+        by: d.markedByName || "",
+        byId: d.markedById || "",
         at: d.markedAt || ""
       }));
     }
@@ -230,7 +234,8 @@
         subject: p.subject || ("Period " + period),
         inRoom: !!p.inRoom,
         reason: p.reason || "",
-        by: p.by || d.markedBy || "",
+        by: p.byName || d.markedByName || "",
+        byId: p.byId || d.markedById || "",
         at: p.at || ""
       }));
     });
@@ -467,7 +472,9 @@
       weightKg: Number(rec.bagKg),
       limitKg: Number(rec.limitKg),
       verdict: rec.status || verdictFor(Number(rec.bagKg), Number(rec.limitKg)),
-      checkedBy: whoami()
+      checkedBy: whoami(),                                  /* the uid: the rules check this */
+      checkedById: profile ? String(profile.id || "") : "",  /* T01 / ADM: what the screens show */
+      checkedByName: profile ? String(profile.name || "") : ""
     };
     return fb.setDoc(fb.doc(sdb, "bagChecks", id), doc).then(function () {
       cache.checks = cache.checks.filter(function (c) { return !(c.adm === String(rec.adm) && c.date === date); });
@@ -485,7 +492,8 @@
     var jobs = Object.keys(marks).map(function (adm) {
       var id = recordId(date, adm);
       return fb.setDoc(fb.doc(sdb, "attendance", id),
-        { date: date, admissionNo: String(adm), morning: !!marks[adm], markedBy: whoami(), markedAt: at, markedByName: byName || "" },
+        { date: date, admissionNo: String(adm), morning: !!marks[adm], markedBy: whoami(),
+          markedById: profile ? String(profile.id || "") : "", markedAt: at, markedByName: byName || "" },
         { merge: true });
     });
     return Promise.all(jobs).then(function () { return reload(); });
@@ -503,7 +511,8 @@
         inRoom: !!m.inRoom,
         reason: m.inRoom ? "" : (m.reason || "Not known"),
         subject: subject || ("Period " + period),
-        by: whoami(),
+        by: whoami(),                                   /* uid, for the rules */
+        byId: profile ? String(profile.id || "") : "",   /* T01 */
         byName: byName || "",
         at: at
       };
@@ -587,13 +596,16 @@
       jobs.push(fb.setDoc(fb.doc(sdb, "bagChecks", recordId(c.date, c.adm)), {
         date: c.date, admissionNo: String(c.adm), weightKg: Number(c.bagKg),
         limitKg: Number(c.limitKg), verdict: c.status || verdictFor(c.bagKg, c.limitKg),
-        checkedBy: whoami()
+        checkedBy: whoami(),
+        checkedById: profile ? String(profile.id || "") : "",
+        checkedByName: profile ? String(profile.name || "") : ""
       }));
     });
     (payload.attendance || []).forEach(function (r) {
       if (r.kind === "period") return;                 // periods are added per-check later
       jobs.push(fb.setDoc(fb.doc(sdb, "attendance", recordId(r.date, r.adm)),
-        { date: r.date, admissionNo: String(r.adm), morning: !!r.present, markedBy: whoami() },
+        { date: r.date, admissionNo: String(r.adm), morning: !!r.present, markedBy: whoami(),
+          markedById: profile ? String(profile.id || "") : "", markedByName: profile ? String(profile.name || "") : "" },
         { merge: true }));
     });
     return Promise.all(jobs).then(function () { return reload(); });
@@ -631,6 +643,23 @@
   }
 
   /* --------------------------------------------------------------------------
+     7b. SERVER CLOCK
+     -------------------------------------------------------------------------- */
+  /* The school day must not depend on each device's clock. A freshly issued
+     Firebase token carries the moment the server signed it, which is accurate
+     to the second and needs no extra rules or documents.
+     Returns the difference in milliseconds: serverNow - deviceNow. */
+  function syncClock() {
+    try {
+      if (!auth || !auth.currentUser) return Promise.resolve(0);
+      return auth.currentUser.getIdTokenResult(true).then(function (r) {
+        var ms = Date.parse(r && r.issuedAtTime);
+        return isFinite(ms) ? (ms - Date.now()) : 0;
+      }).catch(function () { return 0; });
+    } catch (e) { return Promise.resolve(0); }
+  }
+
+  /* --------------------------------------------------------------------------
      8. GOOGLE SIGN-IN — placeholder, exactly as asked
      -------------------------------------------------------------------------- */
   /* When the school's Google Workspace is ready this becomes:
@@ -653,6 +682,7 @@
     get mode() { return mode; },
     get error() { return lastError; },
     get configured() { return isConfigured(); },
+    syncClock: syncClock,
     cache: cache,
     auth: {
       loginStaff: loginStaff,

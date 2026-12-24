@@ -261,12 +261,8 @@
   /* ---------- SECTION PICKER + FOLDED PANELS ---------- */
   .toolbar.sections{background:var(--paper); border-color:var(--rule-2);
     position:sticky; top:var(--headh, 0px); z-index:25}
-  .panel[data-sec] > .panel-head{cursor:pointer; user-select:none}
-  .panel[data-sec] > .panel-head .panel-title::after{content:"\25BE"; display:inline-block;
-    margin-left:9px; font-size:.7em; line-height:1; color:var(--gold-deep);
-    transition:transform .18s ease}
-  [data-theme="dark"] .panel[data-sec] > .panel-head .panel-title::after{color:var(--gold)}
-  .panel[data-sec].folded > .panel-head .panel-title::after{transform:rotate(-90deg)}
+  /* the accordion is gone: panels are just cards inside a tab now */
+  .panel[data-sec] > .panel-head{cursor:default; user-select:none}
   .panel[data-sec].folded > .panel-body{display:none}
   .panel[data-sec].folded{margin-bottom:10px}
   th.sortable{cursor:pointer; user-select:none; white-space:nowrap}
@@ -1081,6 +1077,115 @@
 /* a control that cannot be used until the database answers (db.js not configured) */
 .btn:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.35)}
 .btn:disabled:hover{transform:none;box-shadow:none}
+
+  /* ======================================================================
+     BAG CHECKER · three tabs (Weigh / Today / Records)
+     Laptop: the bar sits under the header. Phone (<=640px): it becomes a
+     fixed, thumb-sized bar at the bottom of the screen.
+     ====================================================================== */
+  .kiosk-toolbar{display:flex; align-items:center; gap:8px; flex-wrap:nowrap; margin:0 0 10px}
+  .kiosk-toolbar label{margin:0; flex:0 0 auto}
+  .kiosk-toolbar select{flex:0 1 220px; min-height:40px; padding:8px 10px}
+  .kiosk-toolbar .stamp{margin-left:2px}
+  .class-badge{font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    background:var(--gold-soft); border:1px solid var(--rule-2); color:var(--ink);
+    border-radius:999px; padding:6px 11px; white-space:nowrap}
+
+  .ktabs{display:flex; gap:6px; margin:0 0 12px; padding:5px; background:var(--card);
+    border:1px solid var(--rule); border-radius:12px}
+  .ktab{flex:1 1 0; min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--ink-2); background:transparent; border:1px solid transparent; border-radius:9px;
+    cursor:pointer; white-space:nowrap}
+  .ktab .ktab-i{font-size:9px; letter-spacing:.06em; opacity:.55}
+  .ktab:hover{background:var(--card-2)}
+  .ktab.active{background:var(--accent); color:var(--band-ink); border-color:var(--accent)}
+  .ktab.active .ktab-i{opacity:.7}
+  .ktab-badge{min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:var(--signal);
+    color:#fff; font-size:10px; font-weight:600; display:inline-flex; align-items:center;
+    justify-content:center; letter-spacing:0}
+  .ktabpane.hidden{display:none}
+  /* on a laptop the bar rides under the sticky header, so it is always in reach */
+  @media (min-width:641px){
+    .ktabs{position:sticky; top:var(--headh, 0px); z-index:55;
+      box-shadow:0 6px 14px -12px rgba(1,40,82,.5)}
+  }
+  .chips-lbl{font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ink-3); margin-right:2px; align-self:center}
+
+
+  /* KPI strip */
+  .kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:0 0 10px}
+  .kpi{background:var(--panel); border:1px solid var(--rule); border-radius:10px; padding:8px 10px}
+  .kpi span{display:block; font-family:var(--mono); font-size:9px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--ink-3)}
+  .kpi b{display:block; font-size:21px; line-height:1.15; color:var(--ink); font-variant-numeric:tabular-nums}
+  .kpi.hl{border-color:var(--accent); background:var(--accent-wash)}
+  .kpi.alert b{color:var(--signal)}
+
+  /* Today: filter pills + the merged list */
+  .today-pills{display:flex; gap:6px; margin:0 0 10px; overflow-x:auto; padding-bottom:2px}
+  .tpill{min-height:38px; padding:0 13px; border-radius:999px; border:1px solid var(--rule-2);
+    background:var(--card); color:var(--ink-2); font-family:var(--mono); font-size:10.5px;
+    letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; cursor:pointer;
+    display:inline-flex; align-items:center; gap:6px}
+  .tpill.active{background:var(--accent); border-color:var(--accent); color:var(--band-ink)}
+  .tpill-count{background:var(--signal); color:#fff; border-radius:999px; padding:1px 6px; font-size:9.5px}
+  .tpill.active .tpill-count{background:var(--gold); color:var(--gold-ink)}
+  .today-list{display:grid; gap:6px}
+  .trow{display:flex; align-items:center; gap:10px; width:100%; text-align:left; min-height:54px;
+    background:var(--panel); border:1px solid var(--rule); border-radius:10px; padding:8px 11px;
+    cursor:pointer; font-family:inherit}
+  .trow:hover{border-color:var(--rule-2); background:var(--card-2)}
+  .trow-who{display:grid; gap:2px; min-width:0}
+  .trow-who b{font-size:14px; font-weight:600; color:var(--ink); overflow:hidden; text-overflow:ellipsis}
+  .trow-who span{font-family:var(--mono); font-size:10px; letter-spacing:.03em; color:var(--ink-3)}
+  .trow-right{margin-left:auto; display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end}
+
+  /* Records: 3-button segmented toggle */
+  .seg{display:flex; gap:4px; margin:0 0 10px; padding:4px; background:var(--card-2);
+    border:1px solid var(--rule); border-radius:10px}
+  .rseg{flex:1 1 0; min-height:38px; border:0; background:transparent; border-radius:8px; cursor:pointer;
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.07em; text-transform:uppercase;
+    color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .rseg.active{background:var(--panel); color:var(--ink); box-shadow:0 1px 0 var(--rule-2)}
+  .krec.hidden{display:none}
+
+  /* phones: bottom bar, tighter vertical rhythm, quieter footer */
+  @media (max-width:640px){
+    .ktabs{position:fixed; left:0; right:0; bottom:0; z-index:70; margin:0; gap:4px; padding:6px 8px;
+      padding-bottom:calc(6px + env(safe-area-inset-bottom)); border-radius:0; border-left:0; border-right:0;
+      border-bottom:0; background:var(--glass); backdrop-filter:blur(8px);
+      box-shadow:0 -2px 14px rgba(1,40,82,.14)}
+    .ktab{min-height:48px; font-size:11px; letter-spacing:.07em}
+    .ktab .ktab-i{display:none}                       /* words only, bigger targets */
+    #screen-kiosk{padding-bottom:84px}                /* clears the fixed bar */
+    .kiosk-toolbar{margin-bottom:8px; gap:6px}
+    .kiosk-toolbar select{min-height:36px; padding:6px 8px; flex:1 1 auto}
+    .kiosk-toolbar .stamp{display:none}
+    .kpi{padding:6px 8px}
+    .kpi b{font-size:18px}
+    .kpis{gap:6px; margin-bottom:8px}
+    #weighProgress{display:none}                      /* the KPI strip already says this */
+    #screen-kiosk .panel[data-sec="bags"] .panel-note{display:none}
+    #screen-kiosk .panel[data-sec="bags"] .panel-head{padding:9px 12px 4px}
+    #screen-kiosk .panel[data-sec="bags"] .panel-body{padding:8px 12px 12px}
+    #screen-kiosk .panel[data-sec="bags"] .note{display:none}
+    .field-row{gap:8px}
+    .quick-chips{margin-top:6px}
+    .trow{min-height:50px}
+    /* the staff bar is a slim row, not a card, on a phone */
+    .kiosk-toolbar{background:transparent; border:0; padding:0; margin:0 0 8px;
+      flex-direction:row; align-items:center; gap:8px}
+    .kiosk-toolbar label{font-size:10px}
+    /* thumb bar owns the bottom of the screen: lift the chat button clear of it */
+    .chat-fab{right:12px; bottom:calc(84px + env(safe-area-inset-bottom))}
+    .chat-fab-wrap{right:14px; bottom:calc(84px + env(safe-area-inset-bottom))}
+    /* footer: keep the legal line only, so the tab bar never fights with it */
+    .foot-top{display:none}
+    .foot-line,.foot-small{display:none}
+    .foot-inner{padding-top:14px; padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  }
 </style>
 </head>
 <body>
@@ -1316,187 +1421,206 @@
   </section>
 
   <!-- ============ SCREEN C · KIOSK / WEIGH-IN ============ -->
-    <div class="toolbar sections">
-      <label for="secPick">View</label>
-      <select id="secPick">
-        <option value="bags">Weigh-in</option>
-        <option value="queue">Today's line-up</option>
-        <option value="alerts">Heavy-bag alerts</option>
-        <option value="summary">Class summary</option>
-        <option value="students">Students</option>
-        <option value="history">History</option>
-        <option value="all">Show everything</option>
-        <!-- not offered: the code still sets this when every panel is closed -->
-        <option value="none" hidden></option>
-      </select>
-    </div>
-
   <section id="screen-kiosk" class="hidden">
 
-    <div class="panel" data-sec="bags">
-      <div class="panel-head">
-        <h2 class="panel-title">Bag weigh-in</h2>
-        <p class="panel-note" id="kioskScope"></p>
-      </div>
-      <div class="panel-body">
-        <div class="field-row">
-          <div>
-            <label for="inpAdm">Admission number</label>
-            <input id="inpAdm" type="text" inputmode="numeric" placeholder="e.g. 10001" autocomplete="off" />
-          </div>
-          <div>
-            <label for="inpBag">Bag weight (kg)</label>
-            <input id="inpBag" type="number" inputmode="decimal" min="0" max="50" step="0.1" placeholder="e.g. 4.2" />
-          </div>
-        </div>
-        <div class="quick-chips" id="admChips"></div>
-
-        <div id="stuPreview" class="student-banner hidden" style="margin-top:12px">
-          <div>
-            <div class="who" id="stuName">–</div>
-            <div class="meta" id="stuMeta">–</div>
-          </div>
-          <div style="margin-left:auto"><span id="stuLimit" class="meta"></span></div>
-        </div>
-
-        <div class="progress" id="weighProgress">
-          <div class="progress-head"><span>Present students weighed</span><b id="progText">–</b></div>
-          <div class="progress-track"><i id="progFill"></i></div>
-        </div>
-
-        <div class="actions"><button class="btn" id="btnCheck">Save bag weight</button></div>
-        <div class="err" id="checkErr" role="alert"></div>
-
-        <div class="verdict" id="verdict" aria-live="polite">
-          <h2 id="vTitle"></h2>
-          <div class="detail" id="vDetail"></div>
-
-          <div class="gauge" aria-hidden="true">
-            <div class="gauge-track">
-              <div class="gauge-zone"></div>
-              <div class="gauge-fill" id="gaugeFill"></div>
-              <div class="gauge-limit">Limit</div>
-            </div>
-            <div class="gauge-scale"><span>0%</span><span>50%</span><span>100%</span><span>130%</span></div>
-          </div>
-
-          <dl class="figures">
-            <div><dt>Bag weight</dt><dd id="vBag">–</dd></div>
-            <div><dt>Allowed limit</dt><dd id="vLimit">–</dd></div>
-            <div><dt>Share of limit</dt><dd id="vPct">–</dd></div>
-            <div><dt>Over limit by</dt><dd id="vOver">–</dd></div>
-          </dl>
-          <ul class="tips" id="vTips"></ul>
-          <p class="verdict-help">Was the bag heavy for a reason — a long book list, a project, tuition books?
-            <a href="#" id="vAskLink">Ask the helper →</a></p>
-        </div>
-        <p class="note">The next student can simply enter their admission number — the form clears itself after each save.</p>
-      </div>
-    </div>
-
-    <div class="panel" data-sec="queue">
-      <div class="panel-head">
-        <h2 class="panel-title">Today's line-up</h2>
-        <p class="panel-note"><i class="livedot" aria-hidden="true"></i>Waiting → weighed, in roll order</p>
-      </div>
-      <div class="panel-body">
-        <div id="kioskQueue" class="table-wrap cap"></div>
-      </div>
-    </div>
-
-  </section>
-
-  <!-- ============ SCREEN B · TEACHER DASHBOARD ============ -->
-  <section id="screen-teacher" class="hidden">
-
-    <div class="toolbar">
-      <label for="admClass">Class</label>
+    <!-- compact staff bar: class scope (badge for a teacher), date, CSV -->
+    <div class="toolbar kiosk-toolbar">
+      <label for="admClass" id="admClassLbl">Class</label>
       <select id="admClass"></select>
+      <span class="chip class-badge hidden" id="classBadge"></span>
       <span class="stamp" id="admDate"></span>
       <div class="spacer"></div>
       <button class="btn ghost small" id="btnCsv">Today's CSV</button>
     </div>
 
-    <div class="readouts">
-      <div class="readout hl"><span>Present today</span><b id="kPresent">–</b></div>
-      <div class="readout"><span>Bag weighed</span><b id="kWeighed">–</b></div>
-      <div class="readout"><span>Not weighed</span><b id="kMissing">–</b></div>
-      <div class="readout alert"><span>Over limit</span><b id="kOver">–</b></div>
+    <!-- 3 tabs: top bar on a laptop, sticky bottom bar on a phone -->
+    <nav class="ktabs" id="ktabs" role="tablist" aria-label="Bag checker">
+      <button class="ktab active" type="button" role="tab" aria-selected="true" data-tab="weigh">
+        <span class="ktab-i" aria-hidden="true">01</span> Weigh
+      </button>
+      <button class="ktab" type="button" role="tab" aria-selected="false" data-tab="today">
+        <span class="ktab-i" aria-hidden="true">02</span> Today
+        <span class="ktab-badge hidden" id="todayTabBadge">0</span>
+      </button>
+      <button class="ktab" type="button" role="tab" aria-selected="false" data-tab="records">
+        <span class="ktab-i" aria-hidden="true">03</span> Records
+      </button>
+    </nav>
+
+    <!-- ==================== TAB 1 · WEIGH ==================== -->
+    <div class="ktabpane" data-pane="weigh">
+
+      <div class="kpis" id="kpiRow">
+        <div class="kpi hl"><span>Present</span><b id="kPresent">–</b></div>
+        <div class="kpi"><span>Weighed</span><b id="kWeighed">–</b></div>
+        <div class="kpi"><span>Left</span><b id="kMissing">–</b></div>
+        <div class="kpi alert"><span>Over</span><b id="kOver">–</b></div>
+      </div>
+
+      <div class="panel" data-sec="bags">
+        <div class="panel-head">
+          <h2 class="panel-title">Bag weigh-in</h2>
+          <p class="panel-note" id="kioskScope"></p>
+        </div>
+        <div class="panel-body">
+          <div class="field-row">
+            <div>
+              <label for="inpAdm">Admission number</label>
+              <input id="inpAdm" type="text" inputmode="numeric" placeholder="e.g. 10001" autocomplete="off" />
+            </div>
+            <div>
+              <label for="inpBag">Bag weight (kg)</label>
+              <input id="inpBag" type="number" inputmode="decimal" min="0" max="50" step="0.1" placeholder="e.g. 4.2" />
+            </div>
+          </div>
+          <div class="quick-chips" id="admChips"></div>
+
+          <div id="stuPreview" class="student-banner hidden" style="margin-top:12px">
+            <div>
+              <div class="who" id="stuName">–</div>
+              <div class="meta" id="stuMeta">–</div>
+            </div>
+            <div style="margin-left:auto"><span id="stuLimit" class="meta"></span></div>
+          </div>
+
+          <div class="progress" id="weighProgress">
+            <div class="progress-head"><span>Present students weighed</span><b id="progText">–</b></div>
+            <div class="progress-track"><i id="progFill"></i></div>
+          </div>
+
+          <div class="actions"><button class="btn" id="btnCheck">Save bag weight</button></div>
+          <div class="err" id="checkErr" role="alert"></div>
+
+          <div class="verdict" id="verdict" aria-live="polite">
+            <h2 id="vTitle"></h2>
+            <div class="detail" id="vDetail"></div>
+
+            <div class="gauge" aria-hidden="true">
+              <div class="gauge-track">
+                <div class="gauge-zone"></div>
+                <div class="gauge-fill" id="gaugeFill"></div>
+                <div class="gauge-limit">Limit</div>
+              </div>
+              <div class="gauge-scale"><span>0%</span><span>50%</span><span>100%</span><span>130%</span></div>
+            </div>
+
+            <dl class="figures">
+              <div><dt>Bag weight</dt><dd id="vBag">–</dd></div>
+              <div><dt>Allowed limit</dt><dd id="vLimit">–</dd></div>
+              <div><dt>Share of limit</dt><dd id="vPct">–</dd></div>
+              <div><dt>Over limit by</dt><dd id="vOver">–</dd></div>
+            </dl>
+            <ul class="tips" id="vTips"></ul>
+            <p class="verdict-help">Was the bag heavy for a reason — a long book list, a project, tuition books?
+              <a href="#" id="vAskLink">Ask the helper →</a></p>
+          </div>
+          <p class="note">The next student can simply enter their admission number — the form clears itself after each save.</p>
+        </div>
+      </div>
+
     </div>
 
-    <div class="panel flag" data-sec="alerts">
-      <div class="panel-head"><h2 class="panel-title">Repeat heavy-bag alerts</h2></div>
-      <div class="panel-body alert-box">
-        <div class="note" id="alertRuleText" style="margin:0 0 8px"></div>
+    <!-- ==================== TAB 2 · TODAY ==================== -->
+    <div class="ktabpane hidden" data-pane="today">
+
+      <div class="today-pills" id="todayPills" role="group" aria-label="Filter the list">
+        <button class="tpill active" type="button" data-tf="all">All</button>
+        <button class="tpill" type="button" data-tf="waiting">Waiting</button>
+        <button class="tpill" type="button" data-tf="weighed">Weighed</button>
+        <button class="tpill" type="button" data-tf="alerts">Alerts <span class="tpill-count hidden" id="alertsCount">0</span></button>
+      </div>
+
+      <div id="todayList" class="today-list"></div>
+
+      <!-- the older renderers still fill these; they are hidden, not removed -->
+      <div class="legacy-holders" style="display:none" aria-hidden="true">
+        <div id="kioskQueue"></div>
+        <div id="alertRuleText"></div>
         <ul id="alertList"></ul>
+        <div id="missingBox"><h3 id="missingTitle"></h3><ul id="missingList"></ul></div>
       </div>
+
     </div>
 
-    <div class="panel pending" id="missingBox" data-sec="missing">
-      <div class="panel-head"><h2 class="panel-title" id="missingTitle">Bags not weighed yet</h2></div>
-      <div class="panel-body missing-box">
-        <ul id="missingList"></ul>
-      </div>
-    </div>
+    <!-- ==================== TAB 3 · RECORDS ==================== -->
+    <div class="ktabpane hidden" data-pane="records">
 
-    <div class="panel" data-sec="summary">
-      <div class="panel-head">
-        <h2 class="panel-title">Class summary — acceptance</h2>
-        <p class="panel-note">Share of weighed bags that were within the limit</p>
+      <div class="seg" id="recsSeg" role="group" aria-label="Records view">
+        <button class="rseg active" type="button" data-rec="summary">Summary</button>
+        <button class="rseg" type="button" data-rec="students">Students</button>
+        <button class="rseg" type="button" data-rec="history">History</button>
       </div>
-      <div class="panel-body">
-        <div id="classSummary" class="table-wrap"></div>
-        <p class="note">Demo attendance: 10% seniors absent, 5% juniors.</p>
-      </div>
-    </div>
 
-    <div class="panel" data-sec="students">
-      <div class="panel-head">
-        <h2 class="panel-title">Students</h2>
-        <p class="panel-note">Last 6 days shown as tolerance marks</p>
-      </div>
-      <div class="panel-body">
-        <div class="field-row">
-          <div>
-            <label for="stuSearch">Find a student</label>
-            <input id="stuSearch" type="search" placeholder="Name or admission number" autocomplete="off" />
+      <div class="krec" data-rec="summary">
+        <div class="panel" data-sec="summary">
+          <div class="panel-head">
+            <h2 class="panel-title">Class summary — acceptance</h2>
+            <p class="panel-note">Share of weighed bags that were within the limit</p>
+          </div>
+          <div class="panel-body">
+            <div id="classSummary" class="table-wrap"></div>
+            <p class="note">Demo attendance: 10% seniors absent, 5% juniors.</p>
           </div>
         </div>
-        <div class="mini-tabs">
-          <button class="active" data-filter="all">All students</button>
-          <button data-filter="missing">Not weighed</button>
-          <button data-filter="over">Over limit</button>
-          <button data-filter="alerts">Alerts</button>
-        </div>
-        <div id="studentTable" class="table-wrap"></div>
       </div>
+
+      <div class="krec hidden" data-rec="students">
+        <div class="panel" data-sec="students">
+          <div class="panel-head">
+            <h2 class="panel-title">Students</h2>
+            <p class="panel-note">Last 6 days shown as tolerance marks</p>
+          </div>
+          <div class="panel-body">
+            <div class="field-row">
+              <div>
+                <label for="stuSearch">Find a student</label>
+                <input id="stuSearch" type="search" placeholder="Name or admission number" autocomplete="off" />
+              </div>
+            </div>
+            <div class="mini-tabs">
+              <button class="active" data-filter="all">All students</button>
+              <button data-filter="missing">Not weighed</button>
+              <button data-filter="over">Over limit</button>
+              <button data-filter="alerts">Alerts</button>
+            </div>
+            <div id="studentTable" class="table-wrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="krec hidden" data-rec="history">
+        <div class="panel" data-sec="history" id="historyPanel">
+          <div class="panel-head">
+            <h2 class="panel-title">History</h2>
+            <p class="panel-note" id="histCount">Every bag weighed, newest first</p>
+          </div>
+          <div class="panel-body">
+            <div class="field-row">
+              <div><label for="histDate">Day</label><select id="histDate"></select></div>
+              <div><label for="histStatus">Show</label><select id="histStatus">
+                <option value="all">Everything</option>
+                <option value="over">Over limit only</option>
+                <option value="near">Near limit only</option>
+                <option value="safe">Within limit only</option>
+              </select></div>
+              <div><label for="histSearch">Find a student</label>
+                <input id="histSearch" type="search" placeholder="Name or admission number" autocomplete="off" /></div>
+            </div>
+            <div id="histTable" class="table-wrap hist"></div>
+            <p class="note" id="histNote"></p>
+            <div class="actions">
+              <button class="btn ghost small" id="btnCsvAll2">Download what is shown (CSV)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </div>
 
-    <div class="panel" data-sec="history" id="historyPanel">
-      <div class="panel-head">
-        <h2 class="panel-title">History</h2>
-        <p class="panel-note" id="histCount">Every bag weighed, newest first</p>
-      </div>
-      <div class="panel-body">
-        <div class="field-row">
-          <div><label for="histDate">Day</label><select id="histDate"></select></div>
-          <div><label for="histStatus">Show</label><select id="histStatus">
-            <option value="all">Everything</option>
-            <option value="over">Over limit only</option>
-            <option value="near">Near limit only</option>
-            <option value="safe">Within limit only</option>
-          </select></div>
-          <div><label for="histSearch">Find a student</label>
-            <input id="histSearch" type="search" placeholder="Name or admission number" autocomplete="off" /></div>
-        </div>
-        <div id="histTable" class="table-wrap hist"></div>
-        <p class="note" id="histNote"></p>
-        <div class="actions">
-          <button class="btn ghost small" id="btnCsvAll2">Download what is shown (CSV)</button>
-        </div>
-      </div>
-    </div>
+  </section>
 
+  <!-- the staff dashboard now lives inside the three tabs above -->
+  <section id="screen-teacher" class="hidden"></section>
   </section>
 
   <!-- ============ ADMIN SCREEN ============ -->
@@ -1682,7 +1806,7 @@
         <ul>
           <li><a href="tel:+911722791496">0172-2791496</a></li>
           <li><a href="tel:+911722792433">0172-2792433</a></li>
-          <li><a href="/cdn-cgi/l/email-protection#513a333530276611363c30383d7f323e3c"><span class="__cf_email__" data-cfemail="4d262f292c3b7a0d2a202c2421632e2220">[email&#160;protected]</span></a></li>
+          <li><a href="/cdn-cgi/l/email-protection#a6cdc4c2c7d091e6c1cbc7cfca88c5c9cb"><span class="__cf_email__" data-cfemail="9df6fff9fcebaaddfaf0fcf4f1b3fef2f0">[email&#160;protected]</span></a></li>
           <li><a href="https://kbdav.org/" target="_blank" rel="noopener">kbdav.org</a></li>
         </ul>
       </div>
@@ -2559,13 +2683,24 @@ function renderKioskScope(){
     : "Logged in as <b>" + esc(s.name) + "</b> — students from <b>" + secs.length + " sections</b> can weigh their bags here (" + labels + ").")
     + regDayHtml();
 
-  // quick chips: five sample admission numbers from allowed sections
-  var students = loadStudents().filter(function(st){ return secs.indexOf(st.sec) !== -1; });
+  /* quick-tap chips: present students who still need weighing today, in roll
+     order; if everyone has been weighed, fall back to the first few students */
+  var t = todayStr();
+  var weighed = {};
+  loadChecks().forEach(function(c){ if (c.date === t) weighed[c.adm] = true; });
+  var pres = presenceMap(t);
+  var scope = kioskScopeStudents();
+  var waiting = scope.filter(function(st){ return pres[st.adm] && !weighed[st.adm]; })
+                     .sort(function(a,b){ return Number(a.roll) - Number(b.roll); });
+  var use = waiting.length ? waiting : scope;
   var chips = "";
-  for (var i = 0; i < Math.min(5, students.length); i++){
-    chips += '<span class="chip" data-adm="' + students[i].adm + '">' + students[i].adm + '</span>';
+  for (var i = 0; i < Math.min(5, use.length); i++){
+    chips += '<span class="chip" data-adm="' + use[i].adm + '">' + use[i].adm +
+             (waiting.length ? "" : " ✓") + '</span>';
   }
-  $("admChips").innerHTML = chips;
+  $("admChips").innerHTML = chips
+    ? (waiting.length ? '<span class="chips-lbl">Waiting:</span>' : '<span class="chips-lbl">All weighed:</span>') + chips
+    : "";
   var cs = document.querySelectorAll(".chip");
   for (var j = 0; j < cs.length; j++){
     cs[j].addEventListener("click", function(){
@@ -2709,6 +2844,144 @@ function showVerdict(status, bagKg, limit, pct, st){
   for (var i = 0; i < tips.length; i++){ var li = document.createElement("li"); li.textContent = tips[i]; ul.appendChild(li); }
 }
 
+/* ============================================================================
+   BAG CHECKER — three tabs, one pane at a time
+   01 Weigh    : KPI strip + the weigh-in form + quick chips
+   02 Today    : line-up + not-weighed + alerts, merged with filter pills
+   03 Records  : class summary / students / history behind a 3-button toggle
+   The panels that used to be accordions are now these panes: same ids, same
+   renderers, so all the Firebase logic is untouched.
+   ========================================================================== */
+var kioskTab = "weigh", todayFilter = "all", recordsView = "summary";
+
+function setKioskTab(tab, skipScroll){
+  if (["weigh", "today", "records"].indexOf(tab) === -1) tab = "weigh";
+  kioskTab = tab;
+  var btns = document.querySelectorAll("#ktabs .ktab");
+  for (var i = 0; i < btns.length; i++){
+    var on = btns[i].getAttribute("data-tab") === tab;
+    btns[i].classList.toggle("active", on);
+    btns[i].setAttribute("aria-selected", on ? "true" : "false");
+  }
+  var panes = document.querySelectorAll("#screen-kiosk .ktabpane");
+  for (var j = 0; j < panes.length; j++){
+    panes[j].classList.toggle("hidden", panes[j].getAttribute("data-pane") !== tab);
+  }
+  document.body.setAttribute("data-ktab", tab);   /* the phone bottom bar reads this */
+  if (tab === "today") renderTodayList();
+  if (tab === "records") renderRecordsView();
+  if (!skipScroll && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function setTodayFilter(f){
+  if (["all", "waiting", "weighed", "alerts"].indexOf(f) === -1) f = "all";
+  todayFilter = f;
+  var pills = document.querySelectorAll("#todayPills .tpill");
+  for (var i = 0; i < pills.length; i++){
+    pills[i].classList.toggle("active", pills[i].getAttribute("data-tf") === f);
+  }
+  renderTodayList();
+}
+
+function setRecordsView(v){
+  if (["summary", "students", "history"].indexOf(v) === -1) v = "summary";
+  recordsView = v;
+  renderRecordsView();
+}
+
+function renderRecordsView(){
+  var blocks = document.querySelectorAll("#screen-kiosk .krec");
+  for (var i = 0; i < blocks.length; i++){
+    blocks[i].classList.toggle("hidden", blocks[i].getAttribute("data-rec") !== recordsView);
+  }
+  var segs = document.querySelectorAll("#recsSeg .rseg");
+  for (var j = 0; j < segs.length; j++){
+    segs[j].classList.toggle("active", segs[j].getAttribute("data-rec") === recordsView);
+  }
+}
+
+/* the teacher panel shows a badge instead of a dropdown they cannot change */
+function applyKioskChrome(){
+  var s = state.session;
+  if (!s) return;
+  var oneClass = (s.role === "teacher");
+  var sel = $("admClass"), lbl = $("admClassLbl"), badge = $("classBadge");
+  if (sel) sel.classList.toggle("hidden", oneClass);
+  if (lbl) lbl.classList.toggle("hidden", oneClass);
+  if (badge){
+    badge.classList.toggle("hidden", !oneClass);
+    if (oneClass) badge.textContent = sectionLabel(s.sec);
+  }
+}
+
+/* every present student in this station's scope, with today's check and alert state */
+function kioskScopeStudents(){
+  var s = state.session;
+  if (!s) return [];
+  var sel = ($("admClass") && $("admClass").value) || "ALL";
+  return loadStudents().filter(function(st){
+    if (s.role === "teacher") return st.sec === s.sec;
+    return sel === "ALL" || !sel || st.sec === sel;
+  });
+}
+function todayRows(){
+  var t = todayStr(), pres = presenceMap(t), byAdm = {};
+  loadChecks().forEach(function(c){ if (c.date === t) byAdm[c.adm] = c; });
+  return kioskScopeStudents().filter(function(st){ return pres[st.adm]; }).map(function(st){
+    var c = byAdm[st.adm] || null;
+    var a = studentAlertState(st.adm);
+    return { st: st, check: c, alert: !!(a && a.isAlert), overs: a ? a.overs : 0, used: a ? a.windowUsed : 0 };
+  });
+}
+function renderTodayList(){
+  var box = $("todayList");
+  if (!box) return;
+  var rows = todayRows();
+  var flagged = rows.filter(function(r){ return r.alert || (r.check && r.check.status === "over"); });
+  ["alertsCount", "todayTabBadge"].forEach(function(id){
+    var el = $(id);
+    if (!el) return;
+    el.textContent = flagged.length;
+    el.classList.toggle("hidden", flagged.length === 0);
+  });
+
+  var show = rows.filter(function(r){
+    if (todayFilter === "waiting") return !r.check;
+    if (todayFilter === "weighed") return !!r.check;
+    if (todayFilter === "alerts") return r.alert || (r.check && r.check.status === "over");
+    return true;
+  });
+  show.sort(function(a, b){
+    var aw = a.check ? 1 : 0, bw = b.check ? 1 : 0;
+    if (aw !== bw) return aw - bw;                       /* still waiting first */
+    if (a.alert !== b.alert) return a.alert ? -1 : 1;
+    return String(a.st.roll) < String(b.st.roll) ? -1 : 1;
+  });
+
+  var count = $("todayCount");
+  if (count) count.textContent = show.length + (show.length === 1 ? " student" : " students");
+
+  if (!show.length){
+    box.innerHTML = '<div class="empty">' + (
+      todayFilter === "alerts"  ? "No alerts in this class today." :
+      todayFilter === "waiting" ? "Every present student has been weighed." :
+      todayFilter === "weighed" ? "Nobody has been weighed yet today." :
+                                  "No present students in this class today.") + "</div>";
+    return;
+  }
+  box.innerHTML = show.map(function(r){
+    var st = r.st, c = r.check;
+    var pill = !c ? "<span class='pill grey'>Waiting</span>"
+      : "<span class='pill " + c.status + "'>" + round1(c.bagKg) + " kg · " +
+        (c.status === "safe" ? "ok" : c.status === "near" ? "close" : "over") + "</span>";
+    var tag = r.alert ? "<span class='pill over'>alert " + r.overs + "/" + r.used + "</span>" : "";
+    return "<button class='trow' type='button' data-adm='" + st.adm + "'>" +
+             "<span class='trow-who'><b>" + esc(st.name) + "</b>" +
+               "<span>Adm " + st.adm + " · " + sectionLabel(st.sec) + " · Roll " + st.roll + "</span></span>" +
+             "<span class='trow-right'>" + pill + tag + "</span>" +
+           "</button>";
+  }).join("");
+}
 function renderKioskQueue(){
   var secs = allowedSections();
   var students = loadStudents().filter(function(st){ return secs.indexOf(st.sec) !== -1; });
@@ -2804,25 +3077,20 @@ function measureHead(){
   document.documentElement.style.setProperty("--headh", px + "px");
   return px;
 }
-function foldPanels(which){
-  if (which === "keep") return;
-  var panels = document.querySelectorAll(".panel[data-sec]");
-  for (var i = 0; i < panels.length; i++){
-    var key = panels[i].getAttribute("data-sec");
-    panels[i].classList.toggle("folded", which !== "all" && key !== which);
-  }
-  var pick = $("secPick");
-  if (pick && pick.value !== which) pick.value = which;
-}
+/* The accordion is gone. These are thin shims so old deep links still land
+   somewhere sensible: a section name now means "open the tab that holds it". */
+var SEC_TAB = { bags:"weigh", alerts:"today", missing:"today",
+                class:"records", students:"records", history:"records" };
+function foldPanels(){ /* no accordions any more — nothing to fold */ }
 function openSection(which){
-  foldPanels(which);
-  if (which === "all") return;
-  var el = document.querySelector('.panel[data-sec="' + which + '"]');
-  if (!el) return;
+  var tab = SEC_TAB[which] || "weigh";
+  setKioskTab(tab, true);
+  if (tab === "today") setTodayFilter(which === "alerts" ? "alerts" : "waiting");
+  if (tab === "records"){
+    setRecordsView(which === "history" ? "history" : which === "students" ? "students" : "summary");
+  }
   var stick = measureHead();
-  var bar = document.querySelector(".toolbar.sections");
-  var y = el.getBoundingClientRect().top + window.scrollY - stick - (bar ? bar.offsetHeight : 0) - 18;
-  window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+  window.scrollTo({ top: Math.max(0, window.scrollY - stick - 18), behavior: "smooth" });
 }
 
 
@@ -3482,8 +3750,12 @@ function showView(view, skipHistory){
   if (loggedIn) $("whoName").textContent = s.name;
 
   if (view === "bags" && loggedIn){
+    buildClassFilter();                 /* the class scope (hidden for a single-class teacher) */
+    applyKioskChrome();
     renderKioskScope(); renderKioskQueue();
-    if (s.role === "teacher"){ buildClassFilter(); renderTeacher(); }
+    renderTeacher();                    /* KPIs, alerts, missing, summary, students, history */
+    renderTodayList();                  /* tab 2, and the badge on the tab itself */
+    setKioskTab(kioskTab, true);        /* repaint whichever tab is open */
     if (s.role === "admin") renderAdmin();
   } else if (view === "attendance" && loggedIn){
     buildAttClassFilter(); renderAttendance(); renderAttSummary();
@@ -4545,36 +4817,36 @@ function initChat(){
   $("admClass").addEventListener("change", renderTeacher);
   $("btnCsv").addEventListener("click", exportTodayCsv);
   $("btnCsvAll2").addEventListener("click", exportShownCsv);
-  var heads = document.querySelectorAll(".panel[data-sec] > .panel-head");
-  for (var hi = 0; hi < heads.length; hi++){
-    heads[hi].setAttribute("role", "button");
-    heads[hi].setAttribute("tabindex", "0");
-    heads[hi].addEventListener("click", function(){
-      var p = this.parentNode, key = p.getAttribute("data-sec");
-      if (!p.classList.contains("folded")){        // open -> press again to close
-        p.classList.add("folded");
-        var pick = $("secPick");
-        if (pick) pick.value = "none";
-        return;
-      }
-      foldPanels(key);
-      if (state.view === "bags") openSection(key);
-    });
-    heads[hi].addEventListener("keydown", function(e){
-      if (e.key === "Enter" || e.key === " "){ e.preventDefault(); this.click(); }
-    });
-  }
-  $("secPick").addEventListener("change", function(){
-    var which = this.value;
-    if (which !== "all"){
-      var el = document.querySelector('.panel[data-sec="' + which + '"]');
-      if (el && !el.classList.contains("folded")){
-        el.classList.add("folded");
-        this.value = "none";
-        return;
-      }
-    }
-    openSection(which);
+  /* ---------- the three Bag Checker tabs ---------- */
+  $("ktabs").addEventListener("click", function(e){
+    var b = e.target && e.target.closest ? e.target.closest(".ktab") : null;
+    if (b) setKioskTab(b.getAttribute("data-tab"));
+  });
+  $("ktabs").addEventListener("keydown", function(e){
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    var order = ["weigh", "today", "records"];
+    var at = order.indexOf(kioskTab);
+    at = (at + (e.key === "ArrowRight" ? 1 : order.length - 1)) % order.length;
+    e.preventDefault();
+    setKioskTab(order[at]);
+    var b = document.querySelector('#ktabs .ktab[data-tab="' + kioskTab + '"]');
+    if (b) b.focus();
+  });
+  $("todayPills").addEventListener("click", function(e){
+    var b = e.target && e.target.closest ? e.target.closest(".tpill") : null;
+    if (b) setTodayFilter(b.getAttribute("data-tf"));
+  });
+  $("recsSeg").addEventListener("click", function(e){
+    var b = e.target && e.target.closest ? e.target.closest(".rseg") : null;
+    if (b) setRecordsView(b.getAttribute("data-rec"));
+  });
+  $("todayList").addEventListener("click", function(e){
+    var row = e.target && e.target.closest ? e.target.closest("[data-adm]") : null;
+    if (!row) return;
+    setKioskTab("weigh", true);                 /* straight back to the form */
+    $("inpAdm").value = row.getAttribute("data-adm");
+    lookupStudent();
+    $("inpBag").focus();
   });
   document.addEventListener("click", function(e){
     var th = e.target && e.target.closest ? e.target.closest("th[data-sort]") : null;
@@ -4582,7 +4854,7 @@ function initChat(){
     var box = th.closest(".table-wrap");
     onSortClick(box && box.id === "histTable" ? "hist" : "stu", th.getAttribute("data-sort"));
   });
-  foldPanels("bags");        /* one panel on a phone, and the same on a laptop */
+  setKioskTab("weigh", true);      /* the weigh form is the only pane open at start */
   measureHead();
   window.addEventListener("resize", measureHead);
   window.addEventListener("load", measureHead);
@@ -4621,6 +4893,6 @@ function initChat(){
 });
 
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f1b0c4697f32c2',t:'MTc5ODEzNzE2NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f1b0c4697f32c2',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f1e490bb21251f',t:'MTc5ODEzOTI4Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f1e490bb21251f',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>

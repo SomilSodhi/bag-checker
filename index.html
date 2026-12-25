@@ -15,7 +15,9 @@
 (function(){
   try{
     var t = localStorage.getItem("bagChecks.theme.v1");
-    if (!t) t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+    /* the classroom default is the clean light theme; the sun/moon button in
+       the header still flips to dark and that choice is remembered */
+    if (!t) t = "light";
     document.documentElement.setAttribute("data-theme", t);
   }catch(e){ document.documentElement.setAttribute("data-theme","light"); }
 })();
@@ -52,6 +54,7 @@
     --green:#1A6642; --green-wash:#EBF8F2; --green-line:#A7E2C4;
     --amber:#9A6300; --amber-wash:#FFFBEB; --amber-line:#FDE68A;
     --signal:#991B1B; --signal-wash:#FEF2F2; --signal-line:#FCA5A5;
+    --on-gold:#12243B;
     --glass:rgba(233,223,201,.88);
     --sans:"Plus Jakarta Sans","Avenir Next",system-ui,sans-serif;
     --serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;
@@ -73,6 +76,7 @@
     --green:#48BB78; --green-wash:rgba(72,187,120,.12); --green-line:#1C4E3A;
     --amber:#ECC94B; --amber-wash:rgba(236,201,75,.12); --amber-line:#594314;
     --signal:#FC8181; --signal-wash:rgba(252,129,129,.12); --signal-line:#5C1D24;
+    --on-gold:#1A1200;                       /* dark ink on the gold tab */
     --glass:rgba(11,17,26,.86);
   }
   [data-theme="dark"] body{background-color:var(--paper)}
@@ -240,9 +244,6 @@
   main > *:not(.page-waves){position:relative; z-index:1}
   .panel{background:var(--panel); border:1px solid var(--rule); margin:0 0 16px;
     box-shadow:0 1px 0 rgba(1,20,40,.03); position:relative}
-  .panel::before,.panel::after{content:""; position:absolute; width:9px; height:9px; pointer-events:none}
-  .panel::before{top:-1px; left:-1px; border-top:2px solid var(--gold); border-left:2px solid var(--gold)}
-  .panel::after{bottom:-1px; right:-1px; border-bottom:2px solid var(--gold); border-right:2px solid var(--gold)}
   .panel-head{display:flex; align-items:baseline; gap:6px 14px; flex-wrap:wrap;
     padding:12px 17px; border-bottom:1px solid var(--rule)}
   .panel-title{margin:0; font-family:var(--serif); font-size:1.4rem; font-weight:600;
@@ -466,9 +467,9 @@
     white-space:nowrap; line-height:1;
     transition:background .16s ease, color .16s ease, border-color .16s ease}
   .mini-tabs button:hover{color:var(--ink); background:var(--card-2); border-color:var(--rule-2)}
-  .mini-tabs button.active{background:var(--solid); color:var(--paper); border-color:var(--solid)}
-  .mini-tabs button.active .mf-count{background:rgba(253,251,247,.18); color:var(--paper)}
-  [data-theme="dark"] .mini-tabs button.active{color:#0B111A}
+  .mini-tabs button.active{background:var(--gold); color:var(--on-gold);
+    border-color:var(--gold); font-weight:600}
+  .mini-tabs button.active .mf-count{background:rgba(18,36,59,.16); color:var(--on-gold)}
   .mf-count{font-style:normal; min-width:17px; padding:2px 5px; border-radius:999px;
     background:var(--card-2); color:var(--ink-2); font-size:8.5px; text-align:center; letter-spacing:0}
   .mf-count:empty{display:none}
@@ -743,35 +744,59 @@
   }
 
 
-  /* ---------- LIGHT MODE DEPTH: parchment cards, ruled rows ---------- */
+  /* ======================================================================
+     LIGHT THEME (the default): soft grey page, crisp white cards, navy text.
+     Navy + gold stay as accents only - header band, the primary Save button
+     and the active tab. No ledger rules, no parchment gradients.
+     ====================================================================== */
+  [data-theme="light"]{
+    color-scheme:light;
+    --paper:#F1F3F6; --panel:#FFFFFF; --card:#FFFFFF; --card-2:#F4F6F9;
+    --ink:#16273E; --ink-2:#3C4C61; --ink-3:#6E7C8D;
+    --rule:#E3E7EC; --rule-2:#CBD3DC;
+    --accent:#0E2E52; --accent-wash:rgba(14,46,82,.055);
+    --gold:#C08A2A; --gold-deep:#94660F; --gold-soft:#FBF2DF; --gold-ink:#14263D;
+    --flash:rgba(192,138,42,.16);
+    --ledgerline:transparent;
+    --band:#0E2E52; --band-ink:#FFFFFF; --band-muted:rgba(255,255,255,.76); --band-rule:rgba(255,255,255,.22);
+    --cta:#0E2E52; --cta-hover:#17406E; --cta-ink:#FFFFFF;
+    --solid:#0E2E52; --foot:#0E2E52;
+    --on-gold:#12243B;                       /* dark navy on gold, always */
+    --green:#12603C; --green-wash:#EAF7F0; --green-line:#A9DEC3;
+    --amber:#87590A; --amber-wash:#FFF8E8; --amber-line:#E8D19A;
+    --signal:#A21D1D; --signal-wash:#FDF1F1; --signal-line:#EFB6B6;
+    --glass:rgba(241,243,246,.94);
+  }
+  [data-theme="light"] body{background-image:none}          /* no ledger rules behind cards */
+  [data-theme="light"] body::after{opacity:.02}
   [data-theme="light"] .panel,
   [data-theme="light"] .modal,
   [data-theme="light"] .tour-card,
   [data-theme="light"] .chat-panel,
   [data-theme="light"] .home-card,
-  [data-theme="light"] .par-kid{
-    background:linear-gradient(180deg,#FBF4E3 0%,#F4EBD6 100%)}
+  [data-theme="light"] .par-kid{background:var(--panel)}
+  [data-theme="light"] .panel{box-shadow:0 1px 2px rgba(16,35,58,.06), 0 1px 12px -6px rgba(16,35,58,.10)}
   [data-theme="light"] .panel-head,
-  [data-theme="light"] .modal-head{border-bottom-color:#DCCEAC}
+  [data-theme="light"] .modal-head{border-bottom-color:var(--rule)}
   [data-theme="light"] .table-wrap thead th,
-  [data-theme="light"] .table-wrap.hist th{background:#F1E6CC; color:#5C5344}
-  [data-theme="light"] .table-wrap tbody tr:nth-child(even) td{background:rgba(200,138,30,.065)}
-  [data-theme="light"] .table-wrap.hist tr.today td{background:rgba(1,40,82,.075)}
-  /* boxes inside a panel sit a shade DARKER than the panel, never lighter */
+  [data-theme="light"] .table-wrap.hist th{background:#F2F4F7; color:var(--ink-2)}
+  [data-theme="light"] .table-wrap tbody tr:nth-child(even) td{background:#FAFBFC}
+  [data-theme="light"] .table-wrap.hist tr.today td{background:var(--accent-wash)}
+  /* boxes inside a panel sit a shade darker than the card, never lighter */
   [data-theme="light"] .figures div,
   [data-theme="light"] .par-today div,
   [data-theme="light"] .par-alert,
   [data-theme="light"] .student-banner,
   [data-theme="light"] .quick-chips button,
-  [data-theme="light"] .chip{background:linear-gradient(180deg,#F6EBD3,#EFE1C3)}
-  [data-theme="light"] .par-alert.hot{background:linear-gradient(180deg,#FAE7E2,#F3D9D2); border-left-color:var(--signal)}
-  [data-theme="light"] .par-kid{background:linear-gradient(180deg,#F7EDD7,#F0E3C6)}
-  [data-theme="light"] .par-kid.active{background:linear-gradient(180deg,#FBF0D2,#F3E3B8)}
+  [data-theme="light"] .chip{background:var(--card-2)}
+  [data-theme="light"] .par-alert.hot{background:var(--signal-wash); border-left-color:var(--signal)}
+  [data-theme="light"] .par-kid{background:var(--card-2)}
+  [data-theme="light"] .par-kid.active{background:var(--gold-soft); border-color:var(--gold)}
   [data-theme="light"] input,
-  [data-theme="light"] select{background:#FBF5E7}
-  [data-theme="light"] .empty{background:rgba(200,138,30,.05)}
+  [data-theme="light"] select{background:#FFFFFF}
+  [data-theme="light"] .empty{background:var(--card-2)}
   [data-theme="light"] .verdict-card,
-  [data-theme="light"] .verdict{background:linear-gradient(180deg,#FCF6E6,#F7EEDA)}
+  [data-theme="light"] .verdict{background:#FFFFFF}
 
   /* ============================================================
      LOOK 1 — BRIDGE: the parts of the app that post-date this sheet
@@ -983,6 +1008,42 @@
   table.cards td[data-label="Roll"]{display:none}
   /* empty one-cell "nothing here" rows stay a simple line */
   table.cards td.muted:only-child{display:block; text-align:left; font-size:13px}
+
+  /* ---- compact two-line rows: Class presence, Period checks, History,
+     Students. Line 1 is the name + the one number that matters, line 2 is a
+     single muted line of everything else, so 7-8 rows fit on one phone screen. */
+  table.cards.cmp tr{display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:0 8px;
+    padding:8px 11px; margin:0 0 6px; border-radius:10px;
+    background:var(--panel); border:1px solid var(--rule);
+    box-shadow:0 1px 2px rgba(16,35,58,.05)}
+  table.cards.cmp tr.today,table.cards.cmp tr.flash{border-left:3px solid var(--gold)}
+  table.cards.cmp tr.tot{background:var(--card-2); font-weight:600}
+  table.cards.cmp td{display:none !important; border:0; padding:0; text-align:left;
+    background:none !important; white-space:normal}
+  table.cards.cmp td::before{display:none !important; content:none !important}
+  table.cards.cmp td.c-name{display:block !important; order:1; flex:1 1 auto; min-width:0;
+    font-family:var(--sans); font-size:13.5px; font-weight:600; color:var(--ink);
+    line-height:1.3; padding:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  table.cards.cmp td.c-pill{display:inline-flex !important; order:2; flex:0 0 auto;
+    align-items:center; padding:1px 7px; border-radius:999px;
+    background:var(--signal-wash); color:var(--signal); border:1px solid var(--signal-line);
+    font-family:var(--mono); font-size:8.5px; font-weight:600; letter-spacing:.06em;
+    text-transform:uppercase; line-height:1.5}
+  table.cards.cmp td.c-pill::after{content:" abs"}
+  table.cards.cmp td.c-stat{display:block !important; order:3; flex:0 0 auto; margin-left:auto;
+    font-family:var(--sans); font-size:13px; font-weight:700; color:var(--ink);
+    text-align:right; line-height:1.3}
+  table.cards.cmp td.c-stat b{font-weight:700}
+  table.cards.cmp td.c-stat[data-of]::after{content:"/" attr(data-of); font-weight:600; color:var(--ink-3)}
+  table.cards.cmp td.c-stat .pill{margin:0}
+  table.cards.cmp tr::after{content:attr(data-meta); order:4; flex:0 0 100%; display:block;
+    margin-top:2px; font-family:var(--sans); font-size:11px; letter-spacing:0;
+    text-transform:none; color:var(--ink-3); line-height:1.35;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  table.cards.cmp tr:not([data-meta])::after,
+  table.cards.cmp tr[data-meta=""]::after{display:none}
+  /* the "All classes" total row has nothing to say on line 2 */
+  table.cards.cmp tr.tot .c-meta,table.cards.cmp tr.tot::after{display:none}
   table.cards td.muted:only-child::before{display:none}
 
   /* ---- 9. chat becomes a full-width sheet ---- */
@@ -1111,11 +1172,14 @@
     cursor:pointer; white-space:nowrap}
   .ktab .ktab-i{font-size:9px; letter-spacing:.06em; opacity:.55}
   .ktab:hover{background:var(--card-2)}
-  .ktab.active{background:var(--accent); color:var(--band-ink); border-color:var(--accent)}
+  /* the active tab is gold with DARK NAVY text - never white on bright gold */
+  .ktab.active{background:var(--gold); color:var(--on-gold); border-color:var(--gold);
+    font-weight:600; box-shadow:0 1px 4px -1px rgba(0,0,0,.28)}
   .ktab.active .ktab-i{opacity:.7}
-  .ktab-badge{min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:var(--signal);
-    color:#fff; font-size:10px; font-weight:600; display:inline-flex; align-items:center;
-    justify-content:center; letter-spacing:0}
+  .ktab-badge{min-width:18px; height:18px; padding:0 5px; border-radius:999px;
+    background:var(--signal); color:#fff; font-size:10px; font-weight:600;
+    display:inline-flex; align-items:center; justify-content:center; letter-spacing:0}
+  .ktab.active .ktab-badge{background:var(--signal); color:#fff}
   .ktabpane.hidden{display:none}
   /* on a laptop the bar rides under the sticky header, so it is always in reach */
   @media (min-width:641px){
@@ -1141,9 +1205,9 @@
     background:var(--card); color:var(--ink-2); font-family:var(--mono); font-size:10.5px;
     letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; cursor:pointer;
     display:inline-flex; align-items:center; gap:6px}
-  .tpill.active{background:var(--accent); border-color:var(--accent); color:var(--band-ink)}
+  .tpill.active{background:var(--gold); border-color:var(--gold); color:var(--on-gold); font-weight:600}
   .tpill-count{background:var(--signal); color:#fff; border-radius:999px; padding:1px 6px; font-size:9.5px}
-  .tpill.active .tpill-count{background:var(--gold); color:var(--gold-ink)}
+  .tpill.active .tpill-count{background:rgba(18,36,59,.16); color:var(--on-gold)}
   .today-list{display:grid; gap:6px}
   .trow{display:flex; align-items:center; gap:10px; width:100%; text-align:left; min-height:54px;
     background:var(--panel); border:1px solid var(--rule); border-radius:10px; padding:8px 11px;
@@ -1160,7 +1224,8 @@
   .rseg{flex:1 1 0; min-height:38px; border:0; background:transparent; border-radius:8px; cursor:pointer;
     font-family:var(--mono); font-size:10.5px; letter-spacing:.07em; text-transform:uppercase;
     color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  .rseg.active{background:var(--panel); color:var(--ink); box-shadow:0 1px 0 var(--rule-2)}
+  .rseg.active{background:var(--gold); color:var(--on-gold); font-weight:600;
+    box-shadow:0 1px 3px -1px rgba(0,0,0,.25)}
   .krec.hidden{display:none}
   .atabpane.hidden{display:none}
 
@@ -1187,6 +1252,9 @@
     .field-row{gap:8px}
     .quick-chips{margin-top:6px}
     .trow{min-height:50px}
+    /* micro-labels that only repeat what the tab already says */
+    .panel-title::before{display:none}
+    .chips-lbl{display:none}
 
     /* ---- attendance on a phone ---- */
     #screen-attendance{padding-bottom:96px}          /* clears the fixed tab bar */
@@ -1888,7 +1956,7 @@
         <ul>
           <li><a href="tel:+911722791496">0172-2791496</a></li>
           <li><a href="tel:+911722792433">0172-2792433</a></li>
-          <li><a href="/cdn-cgi/l/email-protection#b9d2dbddd8cf8ef9ded4d8d0d597dad6d4"><span class="__cf_email__" data-cfemail="c6ada4a2a7b0f186a1aba7afaae8a5a9ab">[email&#160;protected]</span></a></li>
+          <li><a href="/cdn-cgi/l/email-protection#ddb6bfb9bcabea9dbab0bcb4b1f3beb2b0"><span class="__cf_email__" data-cfemail="412a232520377601262c20282d6f222e2c">[email&#160;protected]</span></a></li>
           <li><a href="https://kbdav.org/" target="_blank" rel="noopener">kbdav.org</a></li>
         </ul>
       </div>
@@ -2187,6 +2255,46 @@ function esc(v){
    each cell as data-label, and the phone stylesheet prints it before the
    value so a row reads like a small card instead of seven squeezed columns.
    Runs once on load and again (debounced) whenever a table is re-rendered. */
+/* Which columns become the two lines of a phone row. "name" is line 1 on the
+   left, "stat" is line 1 on the right, "pill" is the little red badge that only
+   appears when it is non-zero, "of" supplies the "/20" half of a ratio, and
+   everything in "meta" is folded into the single muted line 2. */
+var COMPACT_TABLES = {
+  attSummary:   { name: "Class", stat: "Present", pill: "Absent", of: "Students", meta: ["Marked by"] },
+  pcLog:        { name: "Class", stat: "In room", meta: ["Time", "Subject · period", "Teacher", "Missing"] },
+  /* history carries one "everything else" cell already (h-extra) */
+  histTable:    { name: "Name",  stat: "Result", meta: ["Date"] },
+  studentTable: { name: "Name",  stat: "Today",  pill: "Alert", meta: ["Adm", "Section", "Bag", "% limit"] }
+};
+
+function compactRow(tr, labels, cfg){
+  var tds = tr.children, meta = [], stat = null, of = "";
+  for (var c = 0; c < tds.length; c++){
+    var td = tds[c];
+    if (td.tagName !== "TD") continue;
+    var txt = (td.textContent || "").replace(/\s+/g, " ").trim();
+    var label = labels[c] || "";
+    /* history already carries one "everything else" cell */
+    if (td.classList.contains("h-extra")){ td.classList.add("c-meta"); if (txt) meta.push(txt); continue; }
+    if (label === cfg.name){ td.classList.add("c-name"); }
+    else if (label === cfg.stat){ td.classList.add("c-stat"); stat = td; }
+    else if (cfg.pill && label === cfg.pill){
+      td.classList.add((txt && txt !== "0" && txt !== "—") ? "c-pill" : "c-off");
+    }
+    else if (cfg.of && label === cfg.of){
+      td.classList.add("c-off");
+      of = txt;                                  /* the "/20" half of the ratio */
+    }
+    else if (cfg.meta && cfg.meta.indexOf(label) !== -1){
+      td.classList.add("c-meta");
+      if (txt && txt !== "—") meta.push(txt);
+    }
+    else { td.classList.add("c-off"); }
+  }
+  if (stat && of) stat.setAttribute("data-of", of);
+  if (meta.length) tr.setAttribute("data-meta", meta.join(" · "));
+}
+
 function labelTables(){
   var tables = document.querySelectorAll("table");
   for (var t = 0; t < tables.length; t++){
@@ -2197,7 +2305,10 @@ function labelTables(){
     for (var h = 0; h < ths.length; h++){
       labels.push(ths[h].textContent.replace(/[\u25B2\u25BC\u2191\u2193]/g, "").trim());
     }
+    var box = table.parentElement;
+    var cfg = box ? COMPACT_TABLES[box.id] : null;
     table.classList.add("cards");
+    if (cfg) table.classList.add("cmp");
     var rows = table.querySelectorAll("tbody tr");
     for (var r = 0; r < rows.length; r++){
       var tds = rows[r].children;
@@ -2206,6 +2317,8 @@ function labelTables(){
           tds[c].setAttribute("data-label", labels[c] || "");
         }
       }
+      /* a one-cell "nothing here" row keeps the plain card layout */
+      if (cfg && tds.length > 1) compactRow(rows[r], labels, cfg);
     }
   }
 }
@@ -4170,7 +4283,8 @@ function renderAttSummary(){
       "<td>" + (sum.taken ? (editorLabel(sum.byId, sum.by) + (sum.at ? " · " + sum.at : ""))
                           : "<span class='muted'>roll call not taken</span>") + "</td></tr>";
   });
-  rows += "<tr><td><b>All classes</b></td><td>" + tot.st + "</td><td><b>" + tot.p + "</b></td><td>" + tot.a + "</td><td></td></tr>";
+  rows += "<tr class='tot'><td><b>All classes</b></td><td>" + tot.st + "</td><td><b>" + tot.p +
+    "</b></td><td>" + tot.a + "</td><td></td></tr>";
   $("attSummary").innerHTML = "<table><thead><tr><th>Class</th><th>Students</th><th>Present</th><th>Absent</th><th>Marked by</th></tr></thead><tbody>" + rows + "</tbody></table>";
   labelTables();
 }
@@ -5124,5 +5238,5 @@ function initChat(){
 
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f22c594a93ca48',t:'MTc5ODE0MjIyNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f22c594a93ca48',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f4d6cb5c47a7f4',t:'MTc5ODE3MDE4MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f4d6cb5c47a7f4',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

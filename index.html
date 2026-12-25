@@ -29,7 +29,7 @@
      from Google Fonts when online, otherwise system stacks take over). -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 
   /* ============================================================
@@ -56,30 +56,30 @@
     --signal:#991B1B; --signal-wash:#FEF2F2; --signal-line:#FCA5A5;
     --on-gold:#12243B;
     --glass:rgba(233,223,201,.88);
-    --sans:"Plus Jakarta Sans","Avenir Next",system-ui,sans-serif;
-    --serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;
-    --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --serif:var(--sans);          /* headings: the same clean sans, bolder */
+    --mono:var(--sans);           /* figures/labels: the same sans, tabular */
   }
   /* ---------- DARK: Midnight Registry & Burnished Brass ---------- */
   [data-theme="dark"]{
     color-scheme:dark;
-    --paper:#0B111A; --panel:#121A26; --card:#121A26; --card-2:#1A2434;
-    --ink:#F7FAFC; --ink-2:#CBD5E0; --ink-3:#8898AA;
-    --rule:#223145; --rule-2:#33455F;
-    --accent:#E7B54A; --accent-wash:rgba(231,180,74,.12);
-    --gold:#F5B838; --gold-deep:#FFD35C; --gold-soft:#2A210D; --gold-ink:#1A1200;
+    --paper:#0D141D; --panel:#161F2B; --card:#161F2B; --card-2:#1F2A38;
+    --ink:#F1F5F9; --ink-2:#D3DBE5; --ink-3:#9EABBA;
+    --rule:#28323F; --rule-2:#3C4B5E;
+    --accent:#E7B54A; --accent-wash:rgba(241,245,249,.07);   /* neutral highlight, gold stays on the border */
+    --gold:#F5B838; --gold-deep:#FFD35C; --gold-soft:#232C39; --gold-ink:#1A1200;
     --flash:rgba(245,184,56,.2);
-    --ledgerline:rgba(245,184,56,.045);
-    --band:#0E1520; --band-ink:#F7FAFC; --band-muted:rgba(247,250,252,.62); --band-rule:rgba(245,184,56,.25);
+    --ledgerline:transparent;              /* flat background, no ruled lines */
+    --band:#111927; --band-ink:#F1F5F9; --band-muted:rgba(241,245,249,.72); --band-rule:rgba(245,184,56,.25);
     --cta:#F5B838; --cta-hover:#FFD35C; --cta-ink:#1A1200;
-    --solid:#F5B838; --foot:#070C14;
+    --solid:#F5B838; --foot:#080D14;
     --green:#48BB78; --green-wash:rgba(72,187,120,.12); --green-line:#1C4E3A;
     --amber:#ECC94B; --amber-wash:rgba(236,201,75,.12); --amber-line:#594314;
     --signal:#FC8181; --signal-wash:rgba(252,129,129,.12); --signal-line:#5C1D24;
     --on-gold:#1A1200;                       /* dark ink on the gold tab */
     --glass:rgba(11,17,26,.86);
   }
-  [data-theme="dark"] body{background-color:var(--paper)}
+  [data-theme="dark"] body{background-color:var(--paper); background-image:none}
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
   html.lenis,html.lenis body{height:auto}
@@ -166,7 +166,8 @@
   [data-theme="dark"] .themebtn .ico-sun{display:none}
   [data-theme="dark"] .themebtn .ico-moon{display:block}
   .account{display:flex; align-items:center; gap:9px; margin-left:auto}
-  .who-wrap{text-align:right; line-height:1.25}
+  .who-wrap{text-align:right; line-height:1.3; min-width:0}
+  .signout{white-space:nowrap}
   .who-line1{display:block; font-size:12.5px; font-weight:600; letter-spacing:-.01em; color:var(--ink)}
   .who-line2{display:block; font-size:8.5px; letter-spacing:.12em; color:var(--ink-3)}
   .avatar{width:29px; height:29px; flex:0 0 29px; border-radius:50%;
@@ -798,6 +799,73 @@
   [data-theme="light"] .verdict-card,
   [data-theme="light"] .verdict{background:#FFFFFF}
 
+  /* ======================================================================
+     DARK THEME: the same calm rhythm as the light sheet - flat slate page,
+     flat elevated cards, one crisp hairline each, soft shadow instead of a
+     glow. Gold + red stay as the only bright accents.
+     ====================================================================== */
+  [data-theme="dark"] body::after{display:none}            /* no film grain */
+  [data-theme="dark"] .panel,
+  [data-theme="dark"] .home-card,
+  [data-theme="dark"] .modal,
+  [data-theme="dark"] .tour-card,
+  [data-theme="dark"] .chat-panel,
+  [data-theme="dark"] .verdict-card,
+  [data-theme="dark"] .verdict{background:var(--panel); border-color:var(--rule)}
+  [data-theme="dark"] .panel,
+  [data-theme="dark"] .home-card{box-shadow:none}
+  [data-theme="dark"] header.sheet{box-shadow:0 3px 0 -2px var(--gold)}
+  [data-theme="dark"] .home-card:hover{box-shadow:0 6px 16px -12px rgba(0,0,0,.6);
+    border-color:var(--rule-2); transform:translateY(-1px)}
+  [data-theme="dark"] .panel-head,
+  [data-theme="dark"] .modal-head{border-bottom-color:var(--rule)}
+  [data-theme="dark"] .table-wrap thead th,
+  [data-theme="dark"] .table-wrap.hist th{background:var(--card-2); color:var(--ink-2)}
+  [data-theme="dark"] .table-wrap tbody tr:nth-child(even) td{background:rgba(255,255,255,.022)}
+  [data-theme="dark"] .table-wrap.hist tr.today td{background:var(--accent-wash)}
+  /* form fields read as clean wells, never as glowing boxes */
+  [data-theme="dark"] input,
+  [data-theme="dark"] select,
+  [data-theme="dark"] textarea{background:#111A24; border-color:var(--rule-2); color:var(--ink)}
+  [data-theme="dark"] input::placeholder{color:var(--ink-3); opacity:.9}
+  [data-theme="dark"] input:focus,
+  [data-theme="dark"] select:focus,
+  [data-theme="dark"] textarea:focus{border-color:var(--gold);
+    box-shadow:0 0 0 2px rgba(245,184,56,.22)}
+  /* boxes inside a panel sit one shade above the card, like the light sheet */
+  [data-theme="dark"] .figures div,
+  [data-theme="dark"] .par-today div,
+  [data-theme="dark"] .par-alert,
+  [data-theme="dark"] .student-banner,
+  [data-theme="dark"] .quick-chips button,
+  [data-theme="dark"] .chip{background:var(--card-2); border-color:var(--rule)}
+  [data-theme="dark"] .par-alert.hot{background:var(--signal-wash); border-left-color:var(--signal)}
+  [data-theme="dark"] .par-kid{background:var(--card-2); border-color:var(--rule)}
+  [data-theme="dark"] .par-kid.active{background:var(--gold-soft); border-color:var(--gold)}
+  [data-theme="dark"] .empty{background:var(--card-2)}
+  /* the sample-data note and other soft boxes: flat slate + a gold edge */
+  [data-theme="dark"] .demo-note{background:var(--card-2); border-left-color:var(--gold); color:var(--ink-2)}
+  [data-theme="dark"] .readout.hl{background:var(--card-2)}
+  /* phone cards + compact rows: one crisp hairline, no heavy shadow */
+  [data-theme="dark"] table.cards tr,
+  [data-theme="dark"] table.cards.cmp tr{background:var(--card-2); border-color:var(--rule-2);
+    box-shadow:none}
+  [data-theme="dark"] table.cards.cmp tr::after{color:var(--ink-3)}
+  [data-theme="dark"] table.cards.cmp tr.tot{background:var(--card)}
+  [data-theme="dark"] .attsave,
+  [data-theme="dark"] .ktabs{box-shadow:0 -2px 14px rgba(0,0,0,.45)}
+  /* no heavy drop shadows and no hatch textures: flat surfaces, thin edges */
+  [data-theme="dark"] .btn:hover,
+  [data-theme="dark"] .signin:hover,
+  [data-theme="dark"] .infobtn:hover,
+  [data-theme="dark"] .backarrow:hover{box-shadow:none}
+  [data-theme="dark"] .chat-fab{box-shadow:0 6px 16px -12px rgba(0,0,0,.8)}
+  [data-theme="dark"] .chat-fab:hover{box-shadow:0 6px 16px -12px rgba(0,0,0,.8)}
+  [data-theme="dark"] .chat-panel{box-shadow:0 18px 44px -30px rgba(0,0,0,.9)}
+  [data-theme="dark"] .modal{box-shadow:0 22px 54px -32px rgba(0,0,0,.9)}
+  [data-theme="dark"] .tour-card{box-shadow:0 16px 40px -28px rgba(0,0,0,.9)}
+  [data-theme="dark"] .progress-track{background:var(--card); background-image:none}
+
   /* ============================================================
      LOOK 1 — BRIDGE: the parts of the app that post-date this sheet
      (parent view, login tabs, folded info list, helper link)
@@ -1308,6 +1376,94 @@
     .foot-line,.foot-small{display:none}
     .foot-inner{padding-top:14px; padding-bottom:calc(76px + env(safe-area-inset-bottom))}
   }
+
+  /* ======================================================================
+     TYPOGRAPHY PASS — one clean sans (Inter) at readable sizes.
+     Hierarchy now comes from weight + size, not wide uppercase tracking.
+     Numbers stay tabular so weights, percentages and dates line up.
+     ====================================================================== */
+  body{font:400 15px/1.55 var(--sans); letter-spacing:-.006em;
+    font-variant-numeric:tabular-nums}
+  h1,h2,h3,h4,.panel-title,.hero-title,.modal-head h2,.modal-body h3{
+    font-family:var(--sans); font-weight:700; letter-spacing:-.021em; font-style:normal}
+  .hero-title{font-weight:800; letter-spacing:-.018em; line-height:1.02}
+  .mast-name,h1,.mast h1{font-weight:800; letter-spacing:-.022em}
+  .mast h1{letter-spacing:-.022em !important; line-height:1.06}
+  .hero-title em{font-style:normal; font-weight:800; letter-spacing:-.018em}
+  .panel-title{font-size:1.3rem; font-weight:700}
+  .modal-body h3{font-size:1.02rem; font-weight:600}
+
+  /* every former mono/uppercase micro-label: sentence case, no tracking */
+  label,th,.readout span,.readout b,.figures dt,.figures dd,.stamp,.who-line2,
+  .signout,.btn,.mini-tabs button,.foot-lbl,.foot-legal,.foot-meta dt,.foot-meta dd,
+  .pill,.chip,.hero-eyebrow,.hero-programs-label,.marquee-chunk,.tour-step,.att-count,
+  .strip,.ktab,.ktab-i,.tpill,.tpill-count,.kpi span,.panel-note,.panel-title::before,
+  .badge,.chips-lbl,.login-tab,.rseg{
+    font-family:var(--sans); text-transform:none; letter-spacing:0;
+    font-variant-numeric:tabular-nums}
+  .panel-title::before{font-size:11px; font-weight:600; letter-spacing:.02em}
+  /* nothing is styled into shouting caps any more */
+  *,*::before,*::after{text-transform:none !important}
+
+  /* ---------- size floors (readable on a phone, comfortable on a laptop) ---------- */
+  td,p,li,dd,.table-wrap table,table{font-size:14px !important}
+  th{font-size:12.5px !important; font-weight:600; color:var(--ink-2); letter-spacing:.01em}
+  label{font-size:12.5px !important; font-weight:600}
+  input,select,textarea{font-size:16px !important; letter-spacing:0}   /* stops iOS zoom-on-tap */
+  input::placeholder,textarea::placeholder{font-size:15px !important; letter-spacing:0}
+  dt,.panel-note,.kpi span,.readout span,.figures dt,.who-line1,.who-line2,.att-count,
+  .stamp,.pill,.chip,.empty,.note,.cite,.err,.strip,.foot-lbl,.foot-legal,.foot-meta dt,
+  .foot-meta dd,.foot-col li,.foot-small,.mast-tag,.sub-lead,.marquee-chunk,.tour-step,
+  .progress-head,.progress-head b,.alert-box .more,.student-banner .meta,.panel-title::before,
+  .chips-lbl,.chips-lbl b,.tpill-count,.ktab-i{font-size:12px !important; letter-spacing:.005em}
+  .btn{font-size:14px !important; font-weight:600; min-height:46px; letter-spacing:-.005em}
+  .btn.small{font-size:13px !important; min-height:40px}
+  .signout,.login-tab{font-size:12.5px !important; font-weight:600}
+  .ktab{font-size:13px !important; font-weight:600}
+  .ktab-i{font-size:11px !important}
+  .tpill,.rseg{font-size:12.5px !important; font-weight:600}
+  .mini-tabs button{font-size:13px !important; font-weight:600}
+  .kpi b{font-size:22px !important; font-weight:700}
+  .readout b{font-size:1.5rem !important; font-weight:600}
+  .figures dd{font-size:15px !important; font-weight:600}
+  .panel-title{font-size:1.3rem}
+  .who-line1{font-weight:600}
+  .infobtn{font-size:14px !important}
+  .badge,.avatar{font-size:11px !important}
+
+  /* phones: the same floors, a little looser line-height, nothing clips */
+  @media (max-width:760px), ((hover:none) and (pointer:coarse) and (max-width:1000px)){
+    body{font-size:15px}
+    td,p,li,table{font-size:14px !important}
+    label{font-size:12.5px !important}
+    input,select,textarea{font-size:16px !important}
+    .kiosk-toolbar label,.toolbar label{font-size:12.5px !important}
+    /* header: keep the whole bar on one row - name, avatar and Log out */
+    header.sheet .mast{row-gap:6px; padding-top:8px}
+    header.sheet .tools{gap:5px; flex-wrap:wrap; min-width:0}
+    .account{gap:6px; min-width:0}
+    .who-wrap{max-width:none; min-width:0; text-align:right}
+    .who-line1{font-size:13px !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+    .who-line2{display:none}            /* the role is repeated inside the panel */
+    .infobtn{width:32px; height:32px; min-width:32px; min-height:32px}
+    .avatar{width:26px; height:26px; flex:0 0 26px}
+    .signout{padding:5px 9px; min-height:34px; white-space:nowrap}
+    .mast-sub{font-size:12px !important}
+    .btn{font-size:14px !important}
+    .btn.small{font-size:13px !important}
+    .ktab{font-size:12.5px !important}
+    .ktab-i{font-size:10.5px !important}
+    .mini-tabs button{font-size:12.5px !important; line-height:1.25}
+    table.cards td::before{font-size:12px !important; font-weight:600; letter-spacing:.01em;
+      text-transform:none}
+    table.cards.cmp td.c-name{font-size:15px !important; font-weight:600}
+    table.cards.cmp td.c-stat{font-size:14.5px !important}
+    table.cards.cmp td.c-pill{font-size:12px !important; letter-spacing:.01em}
+    table.cards.cmp tr::after{font-size:12.5px !important; letter-spacing:0; font-weight:400}
+    .who-line1{font-size:13px !important}
+    .who-line2{font-size:12px !important}
+  }
+
 </style>
 </head>
 <body>
@@ -1956,7 +2112,7 @@
         <ul>
           <li><a href="tel:+911722791496">0172-2791496</a></li>
           <li><a href="tel:+911722792433">0172-2792433</a></li>
-          <li><a href="/cdn-cgi/l/email-protection#ddb6bfb9bcabea9dbab0bcb4b1f3beb2b0"><span class="__cf_email__" data-cfemail="412a232520377601262c20282d6f222e2c">[email&#160;protected]</span></a></li>
+          <li><a href="/cdn-cgi/l/email-protection#e9828b8d889fdea98e84888085c78a8684"><span class="__cf_email__" data-cfemail="86ede4e2e7f0b1c6e1ebe7efeaa8e5e9eb">[email&#160;protected]</span></a></li>
           <li><a href="https://kbdav.org/" target="_blank" rel="noopener">kbdav.org</a></li>
         </ul>
       </div>
@@ -5237,6 +5393,6 @@ function initChat(){
 });
 
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f4d6cb5c47a7f4',t:'MTc5ODE3MDE4MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f4d6cb5c47a7f4',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6f51d880b1ca833',t:'MTc5ODE3MzA3Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6f51d880b1ca833',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
